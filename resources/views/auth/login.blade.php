@@ -18,11 +18,15 @@
                         placeholder="nama@email.com"
                         class="mt-1 w-full rounded-lg border border-slate-300 p-2 focus:border-slate-900 focus:outline-none">
                 </label>
-                <label class="block text-sm font-medium">
-                    Password
-                    <input name="password" type="password" required autocomplete="current-password" placeholder="Masukkan password"
+                <div>
+                    <div class="flex items-center justify-between">
+                        <label for="password" class="text-sm font-medium">Password</label>
+                        <a href="{{ route('password.request') }}"
+                            class="text-sm font-semibold text-slate-900 underline hover:text-slate-700">Lupa password?</a>
+                    </div>
+                    <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Masukkan password"
                         class="mt-1 w-full rounded-lg border border-slate-300 p-2 focus:border-slate-900 focus:outline-none">
-                </label>
+                </div>
                 <label class="flex items-center gap-2 text-sm text-slate-600">
                     <input type="checkbox" name="ingat" value="1" @checked(old('ingat'))
                         class="h-4 w-4 rounded border-slate-300 accent-slate-900">

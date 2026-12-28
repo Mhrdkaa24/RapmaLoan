@@ -4,6 +4,9 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\LoanController;
+use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\UserController;
 use App\Models\Category;
 use App\Models\Item;
 use Illuminate\Http\Request;
@@ -47,6 +50,9 @@ Route::get('/alat/{id}', function (int $id) {
 Route::middleware('jwt.web.auth')->group(function () {
     Route::get('/pinjam/{id}', [LoanController::class, 'create'])->whereNumber('id')->name('pinjam');
     Route::post('/pinjam/{id}', [LoanController::class, 'store'])->whereNumber('id')->name('pinjam.kirim');
+
+    Route::get('/profil', [ProfileController::class, 'show'])->name('profil.show');
+    Route::match(['put', 'patch'], '/profil', [ProfileController::class, 'update'])->name('profil.update');
 });
 
 // Daftar semua barang dapat dilihat umum tanpa login.
@@ -72,6 +78,12 @@ Route::middleware(['jwt.web.auth', 'jwt.web.role:admin,developer'])
         Route::get('/peminjaman/{loan}', [LoanController::class, 'show'])->name('peminjaman.show');
         Route::match(['put', 'patch'], '/peminjaman/{loan}', [LoanController::class, 'update'])->name('peminjaman.update');
         Route::delete('/peminjaman/{loan}', [LoanController::class, 'destroy'])->name('peminjaman.destroy');
+
+        Route::get('/user', [UserController::class, 'index'])->name('user.index');
+        Route::post('/user', [UserController::class, 'store'])->name('user.store');
+        Route::get('/user/{user}', [UserController::class, 'show'])->name('user.show');
+        Route::match(['put', 'patch'], '/user/{user}', [UserController::class, 'update'])->name('user.update');
+        Route::delete('/user/{user}', [UserController::class, 'destroy'])->name('user.destroy');
     });
 
 // Autentikasi peminjam berbasis JWT (cookie HttpOnly).
@@ -80,3 +92,9 @@ Route::post('/masuk', [AuthController::class, 'login']);
 Route::get('/daftar', [AuthController::class, 'showRegister'])->name('daftar');
 Route::post('/daftar', [AuthController::class, 'register']);
 Route::post('/keluar', [AuthController::class, 'logout'])->name('keluar');
+
+// Lupa password (publik): kirim link reset via email dan simpan password baru.
+Route::get('/lupa-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
+Route::post('/lupa-password', [PasswordResetController::class, 'sendResetLink'])->name('password.email');
+Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
+Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.update');

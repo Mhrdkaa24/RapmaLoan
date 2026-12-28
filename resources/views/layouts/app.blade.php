@@ -29,6 +29,9 @@
         @if ($errors->any())
             <div class="mb-4 rounded-lg bg-red-100 p-3 text-red-800">{{ $errors->first() }}</div>
         @endif
+        @if (session('status'))
+            <div class="mb-4 rounded-lg bg-green-100 p-3 text-green-800">{{ session('status') }}</div>
+        @endif
         @yield('content')
     </main>
 </body>
