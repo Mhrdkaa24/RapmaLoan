@@ -8,11 +8,20 @@
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800">
     <nav class="bg-slate-900 text-white">
-        <div class="mx-auto flex max-w-5xl justify-between p-4">
+        <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 p-4">
             <a href="{{ route('beranda') }}" class="font-bold">📻 Rapma FM</a>
-            <div class="flex gap-4 text-sm">
+            <div class="flex items-center gap-4 text-sm">
                 <a href="{{ route('katalog') }}">Katalog</a>
-                <a href="{{ route('daftar') }}">Daftar</a>
+                @auth
+                    <span class="hidden text-slate-300 sm:inline">Hai, {{ auth()->user()->name }}</span>
+                    <form method="POST" action="{{ route('keluar') }}">
+                        @csrf
+                        <button type="submit" class="rounded-lg bg-amber-400 px-3 py-1.5 font-semibold text-slate-900 hover:bg-amber-300">Keluar</button>
+                    </form>
+                @else
+                    <a href="{{ route('daftar') }}">Daftar</a>
+                    <a href="{{ route('masuk') }}" class="rounded-lg bg-amber-400 px-3 py-1.5 font-semibold text-slate-900 hover:bg-amber-300">Masuk</a>
+                @endauth
             </div>
         </div>
     </nav>

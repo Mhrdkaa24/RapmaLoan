@@ -6,11 +6,11 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-class JwtRoleMiddleware
+class JwtWebRoleMiddleware
 {
     /**
-     * Membatasi akses berdasarkan role user.
-     * Contoh pemakaian: middleware('jwt.role:admin,developer')
+     * Membatasi akses berdasarkan role user dari JWT.
+     * Contoh: middleware('jwt.web.role:admin,developer')
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
@@ -18,7 +18,7 @@ class JwtRoleMiddleware
 
         if (! $user || ! in_array($user->role, $roles, true)) {
             return response()->json([
-                'message' => 'Akses ditolak. Role Anda tidak diizinkan.',
+                'message' => 'Akses ditolak. Fitur ini hanya untuk admin dan developer.',
             ], 403);
         }
 
