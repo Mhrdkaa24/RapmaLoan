@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
+use App\Models\Item;
 use App\Models\User;
 use App\Services\JwtService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -11,6 +13,20 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function buatBarang(int $stok = 3): Item
+    {
+        $category = Category::create(['nama_kategori' => 'Audio']);
+
+        return Item::create([
+            'category_id' => $category->id,
+            'kode_barang' => 'RAPMA-001',
+            'nama_barang' => 'Speaker',
+            'stok_total' => $stok,
+            'stok_tersedia' => $stok,
+            'kondisi' => 'baik',
+        ]);
+    }
+
     public function test_halaman_login_dan_register_dapat_ditampilkan(): void
     {
         $this->get('/masuk')->assertOk()->assertSee('Masuk');
@@ -19,16 +35,18 @@ class AuthTest extends TestCase
 
     public function test_peminjam_baru_dapat_mendaftar_dan_mendapat_token_jwt(): void
     {
+        $item = $this->buatBarang();
+
         $response = $this->post('/daftar', [
             'name' => 'Budi Santoso',
             'email' => 'budi@example.com',
             'no_hp' => '081234567890',
             'password' => 'password123',
             'password_confirmation' => 'password123',
-            'lanjut' => 1,
+            'lanjut' => $item->id,
         ]);
 
-        $response->assertRedirect(route('pinjam', 1))
+        $response->assertRedirect(route('pinjam', $item->id))
             ->assertCookie('access_token')
             ->assertCookie('refresh_token');
 
@@ -46,9 +64,10 @@ class AuthTest extends TestCase
 
         $this->withCookie('access_token', $access)
             ->withCookie('refresh_token', $refresh)
-            ->get(route('pinjam', 1))
+            ->get(route('pinjam', $item->id))
             ->assertOk()
-            ->assertSee('Hai, Budi Santoso');
+            ->assertSee('Hai, Budi Santoso')
+            ->assertSee('Speaker');
     }
 
     public function test_peminjam_dapat_masuk_dan_keluar_dengan_jwt(): void
@@ -146,6 +165,7 @@ class AuthTest extends TestCase
     public function test_peminjam_dengan_jwt_dapat_mengirim_pengajuan_pinjam(): void
     {
         config(['rapma.admin_wa' => '628123456789']);
+        $item = $this->buatBarang(3);
 
         $user = User::factory()->create([
             'name' => 'Andi Wijaya',
@@ -155,17 +175,32 @@ class AuthTest extends TestCase
         $tokens = app(JwtService::class)->issueTokenPair($user);
 
         $response = $this->withCookie('access_token', $tokens['access_token'])
-            ->post(route('pinjam.kirim', 3), [
+            ->post(route('pinjam.kirim', $item->id), [
                 'mulai' => now()->addDay()->toDateString(),
                 'selesai' => now()->addDays(2)->toDateString(),
-                'jumlah' => 1,
+                'jumlah' => 2,
                 'keperluan' => 'Acara kampus',
             ]);
 
         $response->assertRedirectContains('https://wa.me/628123456789?text=');
+        $location = $response->headers->get('Location');
+
         $this->assertStringContainsString(
             rawurlencode('Andi Wijaya (andi@example.com, 081298765432)'),
-            $response->headers->get('Location')
+            $location
         );
+        $this->assertStringContainsString(rawurlencode('Speaker (RAPMA-001) x2'), $location);
+
+        $this->assertDatabaseHas('loans', [
+            'user_id' => $user->id,
+            'status' => 'pending',
+            'keperluan' => 'Acara kampus',
+        ]);
+        $this->assertDatabaseHas('loan_details', [
+            'item_id' => $item->id,
+            'jumlah_pinjam' => 2,
+            'kondisi_awal' => 'baik',
+        ]);
+        $this->assertSame(1, $item->fresh()->stok_tersedia);
     }
 }

@@ -1,54 +1,58 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\LoanController;
+use App\Models\Category;
+use App\Models\Item;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-$cari = fn (int $id) => collect(config('alat'))->firstWhere('id', $id) ?? abort(404);
+Route::get('/', function () {
+    $alat = Item::with('category')->orderBy('id')->take(3)->get();
 
-Route::get('/', fn () => view('beranda', ['alat' => array_slice(config('alat'), 0, 3)]))->name('beranda');
+    return view('beranda', ['alat' => $alat]);
+})->name('beranda');
 
 Route::get('/katalog', function (Request $request) {
-    $semua = collect(config('alat'));
-    $alat = $semua
-        ->when($request->query('cari'), fn ($c, $q) => $c->filter(fn ($a) => str_contains(strtolower($a['nama']), strtolower($q))))
-        ->when($request->query('kategori'), fn ($c, $k) => $c->where('kategori', $k));
+    $alat = Item::with('category')
+        ->when($request->filled('cari'), function ($q) use ($request) {
+            $cari = $request->string('cari')->toString();
+            $q->where(function ($q) use ($cari) {
+                $q->where('nama_barang', 'like', '%'.$cari.'%')
+                    ->orWhere('kode_barang', 'like', '%'.$cari.'%');
+            });
+        })
+        ->when($request->filled('kategori'), function ($q) use ($request) {
+            $kategori = $request->string('kategori')->toString();
+            $q->whereHas('category', fn ($c) => $c->where('nama_kategori', $kategori));
+        })
+        ->orderBy('nama_barang')
+        ->get();
 
-    return view('katalog', ['alat' => $alat, 'kategori' => $semua->pluck('kategori')->unique()]);
+    return view('katalog', [
+        'alat' => $alat,
+        'kategori' => Category::orderBy('nama_kategori')->pluck('nama_kategori'),
+    ]);
 })->name('katalog');
 
-Route::get('/alat/{id}', fn (int $id) => view('detail', ['a' => $cari($id)]))->whereNumber('id')->name('detail');
+Route::get('/alat/{id}', function (int $id) {
+    $a = Item::with('category')->findOrFail($id);
+
+    return view('detail', ['a' => $a]);
+})->whereNumber('id')->name('detail');
 
 // Peminjaman: wajib access token JWT yang valid (cookie atau Bearer).
-Route::middleware('jwt.web.auth')->group(function () use ($cari) {
-    Route::get('/pinjam/{id}', function (int $id) use ($cari) {
-        $a = $cari($id);
-        abort_if($a['stok'] < 1, 404);
-
-        return view('pinjam', ['a' => $a]);
-    })->whereNumber('id')->name('pinjam');
-
-    Route::post('/pinjam/{id}', function (Request $request, int $id) use ($cari) {
-        $a = $cari($id);
-        $user = $request->user();
-        $data = $request->validate([
-            'mulai' => 'required|date|after_or_equal:today',
-            'selesai' => 'required|date|after_or_equal:mulai',
-            'jumlah' => 'required|integer|min:1|max:'.$a['stok'],
-            'keperluan' => 'required|string|max:500',
-        ]);
-        $pesan = "Halo Admin Rapma FM, saya {$user->name} ({$user->email}, {$user->no_hp}) mengajukan peminjaman {$a['nama']} "
-            ."sebanyak {$data['jumlah']} untuk tanggal {$data['mulai']} sampai {$data['selesai']}. Keperluan: {$data['keperluan']}";
-
-        return redirect()->away('https://wa.me/'.config('rapma.admin_wa').'?text='.rawurlencode($pesan));
-    })->whereNumber('id')->name('pinjam.kirim');
+Route::middleware('jwt.web.auth')->group(function () {
+    Route::get('/pinjam/{id}', [LoanController::class, 'create'])->whereNumber('id')->name('pinjam');
+    Route::post('/pinjam/{id}', [LoanController::class, 'store'])->whereNumber('id')->name('pinjam.kirim');
 });
 
 // Daftar semua barang dapat dilihat umum tanpa login.
 Route::get('/admin/barang', [ItemController::class, 'index'])->name('admin.barang.index');
 
-// Manajemen barang (backend): wajib JWT dan hanya admin/developer.
+// Manajemen barang, kategori, dan peminjaman: wajib JWT dan hanya admin/developer.
 Route::middleware(['jwt.web.auth', 'jwt.web.role:admin,developer'])
     ->prefix('admin')
     ->name('admin.')
@@ -57,6 +61,17 @@ Route::middleware(['jwt.web.auth', 'jwt.web.role:admin,developer'])
         Route::get('/barang/{item}', [ItemController::class, 'show'])->name('barang.show');
         Route::match(['put', 'patch'], '/barang/{item}', [ItemController::class, 'update'])->name('barang.update');
         Route::delete('/barang/{item}', [ItemController::class, 'destroy'])->name('barang.destroy');
+
+        Route::get('/kategori', [CategoryController::class, 'index'])->name('kategori.index');
+        Route::post('/kategori', [CategoryController::class, 'store'])->name('kategori.store');
+        Route::get('/kategori/{category}', [CategoryController::class, 'show'])->name('kategori.show');
+        Route::match(['put', 'patch'], '/kategori/{category}', [CategoryController::class, 'update'])->name('kategori.update');
+        Route::delete('/kategori/{category}', [CategoryController::class, 'destroy'])->name('kategori.destroy');
+
+        Route::get('/peminjaman', [LoanController::class, 'index'])->name('peminjaman.index');
+        Route::get('/peminjaman/{loan}', [LoanController::class, 'show'])->name('peminjaman.show');
+        Route::match(['put', 'patch'], '/peminjaman/{loan}', [LoanController::class, 'update'])->name('peminjaman.update');
+        Route::delete('/peminjaman/{loan}', [LoanController::class, 'destroy'])->name('peminjaman.destroy');
     });
 
 // Autentikasi peminjam berbasis JWT (cookie HttpOnly).
