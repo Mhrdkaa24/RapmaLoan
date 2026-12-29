@@ -26,13 +26,17 @@
                         Profil
                     </a>
                     @if (in_array(auth()->user()->role, ['admin', 'developer'], true))
+                        <a href="{{ route('panel.barang.index') }}"
+                            class="{{ request()->routeIs('panel.*') ? 'font-semibold text-amber-400' : 'text-slate-200 hover:text-white' }}">
+                            Panel Admin
+                        </a>
                         <span class="rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300">
                             {{ ucfirst(auth()->user()->role) }}
                         </span>
                     @endif
                     <span class="text-slate-400">|</span>
-                    <span class="max-w-[140px] truncate text-slate-300" title="{{ auth()->user()->name }}">
-                        {{ auth()->user()->name }}
+                    <span class="max-w-[160px] truncate text-slate-300" title="{{ auth()->user()->name }}">
+                        Hai, {{ auth()->user()->name }}
                     </span>
                     <form method="POST" action="{{ route('keluar') }}">
                         @csrf
@@ -73,6 +77,10 @@
                         Profil ({{ auth()->user()->name }})
                     </a>
                     @if (in_array(auth()->user()->role, ['admin', 'developer'], true))
+                        <a href="{{ route('panel.barang.index') }}"
+                            class="{{ request()->routeIs('panel.*') ? 'font-semibold text-amber-400' : 'text-slate-200 hover:text-white' }}">
+                            Panel Admin
+                        </a>
                         <span class="w-fit rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300">
                             Role: {{ ucfirst(auth()->user()->role) }}
                         </span>
