@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -14,17 +16,23 @@ class ProfileController extends Controller
     /**
      * Menampilkan profil user yang sedang login.
      */
-    public function show(Request $request): JsonResponse
+    public function show(Request $request): JsonResponse|View
     {
-        return response()->json([
-            'data' => $request->user()->loadCount('loans'),
-        ]);
+        $user = $request->user()->loadCount('loans');
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'data' => $user,
+            ]);
+        }
+
+        return view('profil', ['user' => $user]);
     }
 
     /**
      * Memperbarui profil dan/atau password user yang sedang login.
      */
-    public function update(Request $request): JsonResponse
+    public function update(Request $request): JsonResponse|RedirectResponse
     {
         $user = $request->user();
 
@@ -69,9 +77,15 @@ class ProfileController extends Controller
 
         $user->update($data);
 
-        return response()->json([
-            'message' => 'Profil berhasil diperbarui.',
-            'data' => $user->fresh()->loadCount('loans'),
-        ]);
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Profil berhasil diperbarui.',
+                'data' => $user->fresh()->loadCount('loans'),
+            ]);
+        }
+
+        return redirect()
+            ->route('profil.show')
+            ->with('status', 'Profil berhasil diperbarui.');
     }
 }
