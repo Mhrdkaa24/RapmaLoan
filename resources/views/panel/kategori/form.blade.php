@@ -6,42 +6,40 @@
         'title' => $isEdit ? 'Edit Kategori' : 'Tambah Kategori',
     ])
 
-    <div class="mx-auto max-w-xl rounded-2xl bg-white p-6 shadow">
-        <div class="mb-5 flex items-center justify-between border-b border-slate-100 pb-4">
-            <p class="text-sm text-slate-500">
+    <div class="mx-auto max-w-xl rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <p class="text-sm text-slate-600">
                 {{ $isEdit ? 'Perbarui informasi kategori barang.' : 'Buat kategori baru untuk pengelompokan alat.' }}
             </p>
-            <a href="{{ route('panel.kategori.index') }}" class="text-sm font-medium text-slate-600 hover:text-slate-900">
+            <a href="{{ route('panel.kategori.index') }}" class="text-sm font-semibold text-[#0B5D2E] hover:underline">
                 &larr; Kembali
             </a>
         </div>
 
         <form id="category-form" class="space-y-4">
             <div>
-                <label for="nama_kategori" class="block text-sm font-medium text-slate-700">Nama Kategori</label>
+                <label for="nama_kategori" class="block text-sm font-semibold text-[#141816]">Nama Kategori</label>
                 <input id="nama_kategori" name="nama_kategori" data-field="nama_kategori" type="text" required maxlength="100"
                     value="{{ $category?->nama_kategori }}" placeholder="Contoh: Audio & Rekaman"
-                    class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
-                <p data-error-for="nama_kategori" class="mt-1 hidden text-xs text-red-600"></p>
+                    class="mt-1.5 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-[#141816] placeholder:text-slate-400 transition focus:border-[#0B5D2E] focus:outline-none focus:ring-4 focus:ring-[#0B5D2E]/15">
+                <p data-error-for="nama_kategori" class="mt-1.5 hidden text-xs font-medium text-red-600"></p>
             </div>
 
             <div>
-                <label for="deskripsi" class="block text-sm font-medium text-slate-700">Deskripsi</label>
+                <label for="deskripsi" class="block text-sm font-semibold text-[#141816]">Deskripsi</label>
                 <textarea id="deskripsi" name="deskripsi" data-field="deskripsi" rows="3"
                     placeholder="Deskripsi singkat kategori..."
-                    class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">{{ $category?->deskripsi }}</textarea>
-                <p data-error-for="deskripsi" class="mt-1 hidden text-xs text-red-600"></p>
+                    class="mt-1.5 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-[#141816] placeholder:text-slate-400 transition focus:border-[#0B5D2E] focus:outline-none focus:ring-4 focus:ring-[#0B5D2E]/15">{{ $category?->deskripsi }}</textarea>
+                <p data-error-for="deskripsi" class="mt-1.5 hidden text-xs font-medium text-red-600"></p>
             </div>
 
-            <div class="flex items-center justify-end gap-3 pt-2">
-                <a href="{{ route('panel.kategori.index') }}"
-                    class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            <div class="flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:items-center sm:justify-end">
+                <x-button :href="route('panel.kategori.index')" variant="outline" size="md" class="w-full sm:w-auto">
                     Batal
-                </a>
-                <button type="submit" id="submit-btn"
-                    class="cursor-pointer rounded-lg bg-amber-400 px-5 py-2 text-sm font-semibold text-slate-900 transition hover:bg-amber-300">
+                </x-button>
+                <x-button type="submit" id="submit-btn" variant="brand" size="md" class="w-full sm:w-auto">
                     {{ $isEdit ? 'Simpan Perubahan' : 'Tambah Kategori' }}
-                </button>
+                </x-button>
             </div>
         </form>
     </div>

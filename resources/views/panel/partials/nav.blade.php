@@ -1,36 +1,41 @@
 <div class="mb-6 space-y-4">
-    <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+    <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-amber-600">Panel Admin</p>
-            <h1 class="text-2xl font-bold text-slate-900">{{ $title ?? 'Kelola Data' }}</h1>
+            <span class="inline-block rounded-full bg-[#DDF08A] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#141816]">
+                Panel Admin
+            </span>
+            <h1 class="mt-2 text-left text-2xl font-extrabold tracking-tight text-[#141816] sm:text-3xl">
+                {{ $title ?? 'Kelola Data' }}
+            </h1>
         </div>
         @isset($actionUrl, $actionLabel)
-            <a href="{{ $actionUrl }}"
-                class="inline-flex w-fit items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-amber-300">
-                <span>+</span>
+            <x-button :href="$actionUrl" variant="brand" size="md" class="w-fit">
+                <span aria-hidden="true">+</span>
                 <span>{{ $actionLabel }}</span>
-            </a>
+            </x-button>
         @endisset
     </div>
 
-    <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3 text-sm">
+    <div class="flex flex-wrap gap-2 border-b border-slate-200/80 pb-4 text-sm">
         <a href="{{ route('panel.barang.index') }}"
-            class="rounded-lg px-3.5 py-2 font-medium transition {{ request()->routeIs('panel.barang.*') ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+            class="rounded-full px-4 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5D2E] {{ request()->routeIs('panel.barang.*') ? 'bg-[#141816] text-white shadow-sm' : 'border border-slate-200 bg-white text-[#141816] hover:border-[#0B5D2E] hover:bg-[#F1F8F2]' }}">
             Barang
         </a>
         <a href="{{ route('panel.kategori.index') }}"
-            class="rounded-lg px-3.5 py-2 font-medium transition {{ request()->routeIs('panel.kategori.*') ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+            class="rounded-full px-4 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5D2E] {{ request()->routeIs('panel.kategori.*') ? 'bg-[#141816] text-white shadow-sm' : 'border border-slate-200 bg-white text-[#141816] hover:border-[#0B5D2E] hover:bg-[#F1F8F2]' }}">
             Kategori
         </a>
-        <span class="cursor-not-allowed rounded-lg bg-slate-100 px-3.5 py-2 text-slate-400" title="Belum tersedia">
+        <span class="cursor-not-allowed rounded-full border border-slate-200/70 bg-slate-100 px-4 py-2 text-xs font-medium text-slate-400"
+            title="Belum tersedia">
             Peminjaman (Segera)
         </span>
-        <span class="cursor-not-allowed rounded-lg bg-slate-100 px-3.5 py-2 text-slate-400" title="Belum tersedia">
+        <span class="cursor-not-allowed rounded-full border border-slate-200/70 bg-slate-100 px-4 py-2 text-xs font-medium text-slate-400"
+            title="Belum tersedia">
             User (Segera)
         </span>
     </div>
 
-    <div id="panel-feedback" class="hidden rounded-xl border px-4 py-3 text-sm"></div>
+    <div id="panel-feedback" role="status" class="hidden rounded-2xl border px-4 py-3 text-sm font-medium"></div>
 </div>
 
 @once
@@ -42,10 +47,10 @@
                     const box = document.getElementById('panel-feedback');
                     if (!box) return;
                     box.textContent = message;
-                    box.className = 'rounded-xl border px-4 py-3 text-sm ' + (
+                    box.className = 'rounded-2xl border px-4 py-3 text-sm font-medium ' + (
                         type === 'error'
                             ? 'border-red-200 bg-red-50 text-red-800'
-                            : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                            : 'border-[#0B5D2E]/20 bg-[#DDF08A]/60 text-[#141816]'
                     );
                     box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 },
@@ -56,7 +61,7 @@
                     });
                     form.querySelectorAll('[data-field]').forEach((input) => {
                         input.classList.remove('border-red-500', 'bg-red-50/40');
-                        input.classList.add('border-slate-300');
+                        input.classList.add('border-slate-200');
                     });
                 },
                 showFieldErrors(form, errors) {
@@ -68,7 +73,7 @@
                             errEl.classList.remove('hidden');
                         }
                         if (input) {
-                            input.classList.remove('border-slate-300');
+                            input.classList.remove('border-slate-200');
                             input.classList.add('border-red-500', 'bg-red-50/40');
                         }
                     });
