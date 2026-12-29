@@ -1,71 +1,50 @@
 @extends('layouts.app')
 @section('title', 'Profil Saya')
 @section('content')
-    <div class="mx-auto max-w-3xl space-y-6 py-2">
-        <section class="overflow-hidden rounded-2xl bg-white shadow">
-            <div class="flex flex-col justify-between gap-4 bg-slate-900 px-6 py-6 text-white sm:flex-row sm:items-center">
-                <div>
-                    <h1 class="text-2xl font-bold">{{ $user->name }}</h1>
-                    <p class="mt-1 text-sm text-slate-300">{{ $user->email }}</p>
-                </div>
-                <div class="flex items-center gap-3">
-                    <span class="rounded-full bg-amber-400/20 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-amber-300">
+    <div class="mx-auto max-w-4xl space-y-6">
+        <section class="overflow-hidden rounded-3xl bg-[#0B5D2E] p-6 text-white shadow-sm sm:p-8">
+            <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+                <div class="space-y-1">
+                    <span class="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-50">
                         {{ $user->role }}
                     </span>
-                    <div class="rounded-xl bg-slate-800 px-4 py-2 text-center">
-                        <p class="text-lg font-bold leading-none">{{ $user->loans_count }}</p>
-                        <p class="mt-1 text-xs text-slate-300">Peminjaman</p>
+                    <h1 class="pt-1 text-left text-2xl font-extrabold tracking-tight sm:text-3xl">{{ $user->name }}</h1>
+                    <p class="text-sm text-emerald-50/90">{{ $user->email }}</p>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="rounded-2xl bg-[#DDF08A] px-5 py-3 text-center text-[#141816]">
+                        <p class="text-2xl font-extrabold leading-none">{{ $user->loans_count }}</p>
+                        <p class="mt-1 text-xs font-semibold">Total Peminjaman</p>
                     </div>
                 </div>
             </div>
         </section>
 
         <div class="grid gap-6 md:grid-cols-2">
-            <section class="rounded-2xl bg-white p-6 shadow">
-                <h2 class="text-lg font-bold text-slate-900">Data Profil</h2>
+            <section class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-7">
+                <h2 class="text-left text-lg font-extrabold text-[#141816]">Data Profil</h2>
                 <p class="mt-1 text-xs text-slate-500">Perbarui nama, email, dan nomor WhatsApp akun Anda.</p>
 
                 <form method="POST" action="{{ route('profil.update') }}" class="mt-5 space-y-4">
                     @csrf
                     @method('PUT')
 
-                    <div>
-                        <label for="name" class="block text-sm font-medium text-slate-700">Nama lengkap</label>
-                        <input id="name" name="name" type="text" value="{{ old('name', $user->name) }}" required autocomplete="name"
-                            class="mt-1 w-full rounded-lg border {{ $errors->has('name') ? 'border-red-500 bg-red-50/40' : 'border-slate-300' }} px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
-                        @error('name')
-                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
+                    <x-input name="name" label="Nama lengkap" :value="$user->name" required autocomplete="name" />
 
-                    <div>
-                        <label for="email" class="block text-sm font-medium text-slate-700">Email</label>
-                        <input id="email" name="email" type="email" value="{{ old('email', $user->email) }}" required autocomplete="email"
-                            class="mt-1 w-full rounded-lg border {{ $errors->has('email') ? 'border-red-500 bg-red-50/40' : 'border-slate-300' }} px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
-                        @error('email')
-                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
+                    <x-input name="email" type="email" label="Email" :value="$user->email" required autocomplete="email" />
 
-                    <div>
-                        <label for="no_hp" class="block text-sm font-medium text-slate-700">Nomor WhatsApp</label>
-                        <input id="no_hp" name="no_hp" type="tel" value="{{ old('no_hp', $user->no_hp) }}" autocomplete="tel"
-                            inputmode="tel" placeholder="08xxxxxxxxxx"
-                            class="mt-1 w-full rounded-lg border {{ $errors->has('no_hp') ? 'border-red-500 bg-red-50/40' : 'border-slate-300' }} px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
-                        @error('no_hp')
-                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
+                    <x-input name="no_hp" type="tel" label="Nomor WhatsApp" :value="$user->no_hp" autocomplete="tel"
+                        inputmode="tel" placeholder="08xxxxxxxxxx" />
 
-                    <button type="submit"
-                        class="w-full cursor-pointer rounded-lg bg-amber-400 py-2.5 text-sm font-semibold text-slate-900 transition hover:bg-amber-300">
+                    <x-button type="submit" variant="brand" size="lg" class="w-full">
                         Simpan Perubahan
-                    </button>
+                    </x-button>
                 </form>
             </section>
 
-            <section class="rounded-2xl bg-white p-6 shadow">
-                <h2 class="text-lg font-bold text-slate-900">Ganti Password</h2>
+            <section class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-7">
+                <h2 class="text-left text-lg font-extrabold text-[#141816]">Ganti Password</h2>
                 <p class="mt-1 text-xs text-slate-500">Masukkan password lama untuk mengatur password baru.</p>
 
                 <form method="POST" action="{{ route('profil.update') }}" class="mt-5 space-y-4">
@@ -73,54 +52,53 @@
                     @method('PATCH')
 
                     <div>
-                        <label for="password_lama" class="block text-sm font-medium text-slate-700">Password lama</label>
-                        <div class="relative mt-1">
+                        <label for="password_lama" class="block text-sm font-semibold text-[#141816]">Password lama</label>
+                        <div class="relative mt-1.5">
                             <input id="password_lama" name="password_lama" type="password" required autocomplete="current-password"
                                 placeholder="Masukkan password lama"
-                                class="w-full rounded-lg border {{ $errors->has('password_lama') ? 'border-red-500 bg-red-50/40' : 'border-slate-300' }} py-2 pl-3 pr-24 text-sm focus:border-slate-900 focus:outline-none">
+                                class="w-full rounded-2xl border {{ $errors->has('password_lama') ? 'border-red-500 bg-red-50/40 focus:border-red-600 focus:ring-red-200' : 'border-slate-200 bg-white focus:border-[#0B5D2E] focus:ring-[#0B5D2E]/15' }} py-3 pl-4 pr-24 text-sm text-[#141816] placeholder:text-slate-400 transition focus:outline-none focus:ring-4">
                             <button type="button" data-toggle-password="password_lama" aria-pressed="false"
-                                class="absolute inset-y-0 right-0 cursor-pointer px-3 text-xs font-semibold text-slate-600 hover:text-slate-900">
+                                class="absolute inset-y-0 right-0 cursor-pointer px-4 text-xs font-semibold text-slate-600 hover:text-[#141816]">
                                 Lihat
                             </button>
                         </div>
                         @error('password_lama')
-                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                            <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div>
-                        <label for="password" class="block text-sm font-medium text-slate-700">Password baru</label>
-                        <div class="relative mt-1">
+                        <label for="password" class="block text-sm font-semibold text-[#141816]">Password baru</label>
+                        <div class="relative mt-1.5">
                             <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password"
                                 placeholder="Minimal 8 karakter"
-                                class="w-full rounded-lg border {{ $errors->has('password') ? 'border-red-500 bg-red-50/40' : 'border-slate-300' }} py-2 pl-3 pr-24 text-sm focus:border-slate-900 focus:outline-none">
+                                class="w-full rounded-2xl border {{ $errors->has('password') ? 'border-red-500 bg-red-50/40 focus:border-red-600 focus:ring-red-200' : 'border-slate-200 bg-white focus:border-[#0B5D2E] focus:ring-[#0B5D2E]/15' }} py-3 pl-4 pr-24 text-sm text-[#141816] placeholder:text-slate-400 transition focus:outline-none focus:ring-4">
                             <button type="button" data-toggle-password="password" aria-pressed="false"
-                                class="absolute inset-y-0 right-0 cursor-pointer px-3 text-xs font-semibold text-slate-600 hover:text-slate-900">
+                                class="absolute inset-y-0 right-0 cursor-pointer px-4 text-xs font-semibold text-slate-600 hover:text-[#141816]">
                                 Lihat
                             </button>
                         </div>
                         @error('password')
-                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                            <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div>
-                        <label for="password_confirmation" class="block text-sm font-medium text-slate-700">Konfirmasi password baru</label>
-                        <div class="relative mt-1">
+                        <label for="password_confirmation" class="block text-sm font-semibold text-[#141816]">Konfirmasi password baru</label>
+                        <div class="relative mt-1.5">
                             <input id="password_confirmation" name="password_confirmation" type="password" required minlength="8"
                                 autocomplete="new-password" placeholder="Ulangi password baru"
-                                class="w-full rounded-lg border border-slate-300 py-2 pl-3 pr-24 text-sm focus:border-slate-900 focus:outline-none">
+                                class="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-4 pr-24 text-sm text-[#141816] placeholder:text-slate-400 transition focus:border-[#0B5D2E] focus:outline-none focus:ring-4 focus:ring-[#0B5D2E]/15">
                             <button type="button" data-toggle-password="password_confirmation" aria-pressed="false"
-                                class="absolute inset-y-0 right-0 cursor-pointer px-3 text-xs font-semibold text-slate-600 hover:text-slate-900">
+                                class="absolute inset-y-0 right-0 cursor-pointer px-4 text-xs font-semibold text-slate-600 hover:text-[#141816]">
                                 Lihat
                             </button>
                         </div>
                     </div>
 
-                    <button type="submit"
-                        class="w-full cursor-pointer rounded-lg bg-slate-900 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800">
+                    <x-button type="submit" variant="primary" size="lg" class="w-full">
                         Perbarui Password
-                    </button>
+                    </x-button>
                 </form>
             </section>
         </div>
