@@ -57,6 +57,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Memeriksa apakah user memiliki hak akses admin atau developer.
+     */
+    public function isAdmin(): bool
+    {
+        return in_array($this->role, ['admin', 'developer'], true);
+    }
+
+    /**
      * Mengirim notifikasi reset password berbahasa Indonesia.
      */
     public function sendPasswordResetNotification($token): void

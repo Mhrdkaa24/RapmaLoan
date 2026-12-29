@@ -16,6 +16,10 @@ class JwtWebAuthMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         if (! Auth::check()) {
+            if ($request->is('panel', 'panel/*')) {
+                return redirect()->route('admin.masuk');
+            }
+
             $lanjut = $request->route('id');
 
             return redirect()->route(

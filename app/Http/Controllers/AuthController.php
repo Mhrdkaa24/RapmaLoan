@@ -30,6 +30,20 @@ class AuthController extends Controller
     }
 
     /**
+     * Menampilkan halaman login khusus admin dan developer.
+     */
+    public function showAdminLogin(): View|RedirectResponse
+    {
+        if (Auth::check()) {
+            return Auth::user()->isAdmin()
+                ? redirect()->route('panel.barang.index')
+                : redirect()->route('beranda');
+        }
+
+        return view('auth.admin-login');
+    }
+
+    /**
      * Memproses login peminjam dan menerbitkan pasangan token JWT.
      */
     public function login(Request $request): RedirectResponse
@@ -55,7 +69,53 @@ class AuthController extends Controller
                 ->onlyInput('email', 'lanjut');
         }
 
+        if ($user->isAdmin()) {
+            return back()
+                ->withErrors(['email' => 'Akun admin silakan masuk melalui halaman login admin.'])
+                ->onlyInput('email', 'lanjut');
+        }
+
         $response = $this->lanjutkanSetelahMasuk($request);
+        JwtCookie::attach($response, $this->jwt->issueTokenPair($user), $request);
+
+        return $response;
+    }
+
+    /**
+     * Memproses login khusus admin/developer dan mengarahkan ke Panel Admin.
+     */
+    public function adminLogin(Request $request): RedirectResponse
+    {
+        if (Auth::check()) {
+            return Auth::user()->isAdmin()
+                ? redirect()->route('panel.barang.index')
+                : redirect()->route('beranda');
+        }
+
+        $credentials = $request->validate([
+            'email' => ['required', 'string', 'email'],
+            'password' => ['required', 'string'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'password.required' => 'Password wajib diisi.',
+        ]);
+
+        $user = User::where('email', $credentials['email'])->first();
+
+        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
+            return back()
+                ->withErrors(['email' => 'Email atau password salah.'])
+                ->onlyInput('email');
+        }
+
+        if (! $user->isAdmin()) {
+            return back()
+                ->withErrors(['email' => 'Akun ini tidak memiliki akses ke panel admin.'])
+                ->onlyInput('email');
+        }
+
+        $response = redirect()->route('panel.barang.index');
         JwtCookie::attach($response, $this->jwt->issueTokenPair($user), $request);
 
         return $response;
