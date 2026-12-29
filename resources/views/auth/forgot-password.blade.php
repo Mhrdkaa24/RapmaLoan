@@ -10,13 +10,17 @@
             </div>
             <form method="POST" action="{{ route('password.email') }}" class="space-y-4 p-6">
                 @csrf
-                <label class="block text-sm font-medium">
-                    Email
-                    <input name="email" type="email" value="{{ old('email') }}" required autofocus autocomplete="email"
+                <div>
+                    <label for="email" class="block text-sm font-medium text-slate-700">Email</label>
+                    <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus autocomplete="email"
                         placeholder="nama@email.com"
-                        class="mt-1 w-full rounded-lg border border-slate-300 p-2 focus:border-slate-900 focus:outline-none">
-                </label>
-                <button type="submit" class="w-full rounded-lg bg-amber-400 py-3 font-semibold text-slate-900 hover:bg-amber-300">
+                        class="mt-1 w-full rounded-lg border {{ $errors->has('email') ? 'border-red-500 bg-red-50/40' : 'border-slate-300' }} px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
+                    @error('email')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+                <button type="submit"
+                    class="w-full cursor-pointer rounded-lg bg-amber-400 py-2.5 text-sm font-semibold text-slate-900 transition hover:bg-amber-300">
                     Kirim Link Reset
                 </button>
                 <p class="text-center text-sm text-slate-500">
