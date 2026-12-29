@@ -60,6 +60,57 @@ Route::get('/admin/barang', [ItemController::class, 'index'])->name('admin.baran
 
 // Manajemen barang, kategori, dan peminjaman: wajib JWT dan hanya admin/developer.
 Route::middleware(['jwt.web.auth', 'jwt.web.role:admin,developer'])
+    ->prefix('panel')
+    ->name('panel.')
+    ->group(function () {
+        Route::get('/', fn () => redirect()->route('panel.barang.index'))->name('index');
+
+        Route::get('/barang', function (Request $request) {
+            $items = Item::with('category')
+                ->when($request->filled('cari'), function ($query) use ($request) {
+                    $cari = $request->string('cari')->toString();
+                    $query->where(function ($q) use ($cari) {
+                        $q->where('nama_barang', 'like', '%'.$cari.'%')
+                            ->orWhere('kode_barang', 'like', '%'.$cari.'%');
+                    });
+                })
+                ->orderBy('kode_barang')
+                ->get();
+
+            return view('panel.barang.index', ['items' => $items]);
+        })->name('barang.index');
+
+        Route::get('/barang/tambah', function () {
+            $categories = Category::orderBy('nama_kategori')->get();
+
+            return view('panel.barang.form', ['item' => null, 'categories' => $categories]);
+        })->name('barang.create');
+
+        Route::get('/barang/{item}/edit', function (Item $item) {
+            $categories = Category::orderBy('nama_kategori')->get();
+
+            return view('panel.barang.form', ['item' => $item, 'categories' => $categories]);
+        })->name('barang.edit');
+
+        Route::get('/kategori', function (Request $request) {
+            $categories = Category::withCount('items')
+                ->when($request->filled('cari'), function ($query) use ($request) {
+                    $cari = $request->string('cari')->toString();
+                    $query->where('nama_kategori', 'like', '%'.$cari.'%');
+                })
+                ->orderBy('nama_kategori')
+                ->get();
+
+            return view('panel.kategori.index', ['categories' => $categories]);
+        })->name('kategori.index');
+
+        Route::get('/kategori/tambah', fn () => view('panel.kategori.form', ['category' => null]))->name('kategori.create');
+
+        Route::get('/kategori/{category}/edit', fn (Category $category) => view('panel.kategori.form', ['category' => $category]))->name('kategori.edit');
+    });
+
+// Manajemen barang, kategori, dan peminjaman: wajib JWT dan hanya admin/developer.
+Route::middleware(['jwt.web.auth', 'jwt.web.role:admin,developer'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
@@ -88,7 +139,9 @@ Route::middleware(['jwt.web.auth', 'jwt.web.role:admin,developer'])
 
 // Autentikasi peminjam berbasis JWT (cookie HttpOnly).
 Route::get('/masuk', [AuthController::class, 'showLogin'])->name('masuk');
-Route::post('/masuk', [AuthController::class, 'login']);
+Route::post('/masuk', [AuthController::class, 'login'])->middleware('throttle:10,1');
+Route::get('/admin/masuk', [AuthController::class, 'showAdminLogin'])->name('admin.masuk');
+Route::post('/admin/masuk', [AuthController::class, 'adminLogin'])->middleware('throttle:10,1');
 Route::get('/daftar', [AuthController::class, 'showRegister'])->name('daftar');
 Route::post('/daftar', [AuthController::class, 'register']);
 Route::post('/keluar', [AuthController::class, 'logout'])->name('keluar');
