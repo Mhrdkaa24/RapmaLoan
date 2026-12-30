@@ -1,43 +1,57 @@
-# RapmaLoan — Dokumentasi Backend
+# RapmaLoan — Sistem Peminjaman Alat Rapma FM
 
-Backend aplikasi peminjaman alat **Rapma FM** berbasis **Laravel 12** (PHP 8.2+) dengan database **MySQL/MariaDB** dan autentikasi **JWT** (`firebase/php-jwt`).
+Aplikasi peminjaman alat **Rapma FM UMS 107.5 FM** berbasis **Laravel 12** (PHP 8.2+) dengan database **MySQL/MariaDB** dan autentikasi **JWT** (`firebase/php-jwt`).
 
-Project ini berbentuk **monolith**: halaman frontend (Blade) dan backend berada di satu project Laravel yang sama. Semua endpoint data mengembalikan **JSON** dan berada di grup middleware `web`. Halaman katalog, detail alat, form pinjam, login, dan lupa password sudah tersedia sebagai Blade sederhana dan bisa dikembangkan/diganti tampilannya oleh tim frontend.
+Project ini berbentuk **monolith**: halaman frontend (Blade) dan backend berada di satu project Laravel yang sama. Endpoint data mengembalikan **JSON** dan berada di grup middleware `web`.
 
 > Dokumen ini ditujukan untuk seluruh tim yang menjalankan project di laptop masing-masing.
 
 ---
 
-## 1. Fitur Backend
+## 1. Fitur Utama
 
-| Fitur | Status | Akses |
-|---|---|---|
-| Autentikasi JWT (login, register, logout, auto-refresh token) | Selesai | Publik |
-| Lupa password via link email | Selesai | Publik |
-| Katalog & detail barang dari database | Selesai | Publik |
-| Daftar semua barang (`GET /admin/barang`) | Selesai | Publik |
-| CRUD barang | Selesai | JWT + `admin`/`developer` |
-| CRUD kategori | Selesai | JWT + `admin`/`developer` |
-| Pengajuan peminjaman + redirect WhatsApp admin | Selesai | JWT (semua role) |
-| Manajemen peminjaman (lihat, ubah status, hapus) | Selesai | JWT + `admin`/`developer` |
-| Manajemen user | Selesai | JWT + `admin`/`developer` |
-| Profil sendiri (lihat, edit, ganti password) | Selesai | JWT (semua role) |
+| Fitur | Akses |
+|---|---|
+| Autentikasi JWT (login, register, logout, auto-refresh token) | Publik |
+| Lupa password via link email | Publik |
+| Beranda, katalog, dan detail barang dari database | Publik (admin/developer diarahkan ke panel) |
+| Daftar semua barang (`GET /admin/barang`) | Publik |
+| Pengajuan peminjaman multi-barang + redirect WhatsApp admin | Hanya `peminjam` |
+| Pembatalan pengajuan `pending` (status `dibatalkan`, stok dikembalikan) | Hanya `peminjam` (pemilik) |
+| Ajuan pengembalian dua arah dan perpanjangan peminjaman | Peminjam (ajukan) & admin/developer (konfirmasi) |
+| Detail peminjaman peminjam + riwayat status (audit trail) | Pemilik peminjaman |
+| Notifikasi in-app (status & pengingat keterlambatan) + tandai dibaca | Semua user login |
+| CRUD barang (termasuk upload gambar), kategori, user | `admin` / `developer` |
+| Manajemen peminjaman: filter status/tanggal/barang/terlambat, aksi cepat & massal, detail, hapus | `admin` / `developer` |
+| Pengembalian: kondisi kembali per barang, catatan, update kondisi master, denda otomatis | `admin` / `developer` |
+| Laporan peminjaman (halaman cetak/PDF), export CSV & Excel, export user CSV | `admin` / `developer` |
+| Riwayat/mutasi stok otomatis + penyesuaian stok (opname) lewat edit barang | `admin` / `developer` |
+| Dashboard statistik + grafik 6 bulan + barang terpopuler + peminjam teraktif | `admin` / `developer` |
+| Akun Saya untuk pengelola (profil & ganti password) | `admin` / `developer` |
+| Pengingat keterlambatan otomatis & kedaluwarsa pengajuan `pending` | Scheduler Laravel |
+
+### Aturan akses penting
+
+- Fitur pinjam hanya untuk role `peminjam` (middleware `jwt.web.role:peminjam`).
+- `admin` dan `developer` tidak mengajukan peminjaman; mereka hanya mengelola pengajuan.
+- Login peminjam di `/masuk`, login admin/developer di `/admin/masuk`.
+- `admin`/`developer` diarahkan ke `/panel` dan menggunakan halaman Akun Saya di `/panel/akun`.
+- Katalog tetap dapat dilihat `admin`/`developer` dalam mode read-only.
 
 ---
 
 ## 2. Kebutuhan Sistem
 
-- **PHP >= 8.2** dengan ekstensi `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json` (ekstensi `pdo_sqlite` diperlukan untuk menjalankan tes otomatis)
+- **PHP >= 8.2** dengan ekstensi `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `fileinfo` (`pdo_sqlite` diperlukan untuk tes otomatis)
 - **Composer 2**
-- **MySQL / MariaDB** (disarankan lewat XAMPP/Laragon)
-- **Node.js & NPM** opsional (hanya jika nanti mengelola aset lewat Vite; template Blade saat ini memakai Tailwind CDN)
-- Tidak perlu membuat API terpisah; semua route ada di `routes/web.php`
+- **MySQL / MariaDB** (bisa lewat XAMPP/Laragon)
+- **Node.js & NPM** (untuk build aset CSS/JS via Vite; opsional saat pengembangan karena ada fallback CDN)
 
 ---
 
 ## 3. Cara Menjalankan di Laptop Masing-masing
 
-Setiap anggota tim menjalankan project secara lokal. `.env` **tidak ikut di-commit**, jadi wajib dibuat ulang di tiap laptop.
+`.env` **tidak ikut di-commit**, jadi wajib dibuat ulang di tiap laptop.
 
 ### 3.1 Ambil kode terbaru
 
@@ -48,7 +62,7 @@ git checkout totti
 git pull origin totti
 ```
 
-> Branch pengembangan backend terbaru ada di **`totti`**. Jika project sudah pernah di-clone, cukup `git checkout totti` lalu `git pull origin totti`.
+> Branch pengembangan backend terbaru ada di **`totti`**.
 
 ### 3.2 Install dependency
 
@@ -58,13 +72,7 @@ composer install
 
 ### 3.3 Buat file `.env`
 
-Windows CMD:
-
-```cmd
-copy .env.example .env
-```
-
-PowerShell:
+Windows PowerShell:
 
 ```powershell
 Copy-Item .env.example .env
@@ -79,7 +87,7 @@ php artisan key:generate
 ### 3.4 Siapkan database MySQL
 
 1. Jalankan MySQL (mis. dari XAMPP Control Panel).
-2. Buat database bernama `rapmaloan` (mis. lewat phpMyAdmin atau perintah SQL):
+2. Buat database bernama `rapmaloan`:
 
 ```sql
 CREATE DATABASE rapmaloan CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -108,9 +116,18 @@ Perintah ini membuat semua tabel sekaligus mengisi data awal:
 - 6 kategori (`Audio`, `Komunikasi`, `Dokumentasi`, `Acara`, `Kabel`, `Lainnya`)
 - 21 barang dengan kode `RAPMA-001` sampai `RAPMA-021`
 
-> `migrate:fresh` **menghapus seluruh data** lalu membuat ulang tabel. Aman di laptop masing-masing, tapi jangan dijalankan pada database yang sudah berisi data penting. Jika database sudah ada dan hanya ada migration baru, cukup `php artisan migrate`.
+> `migrate:fresh` **menghapus seluruh data** lalu membuat ulang tabel. Jika database sudah ada dan hanya ada migration baru, cukup `php artisan migrate`.
 
-### 3.6 Jalankan server
+### 3.6 Build aset (disarankan)
+
+```bash
+npm install
+npm run build
+```
+
+Jika `public/build/manifest.json` belum ada, layout otomatis memakai fallback Tailwind CDN agar pengembangan tetap berjalan. Untuk produksi, selalu jalankan `npm run build`.
+
+### 3.7 Jalankan server
 
 ```bash
 php artisan serve
@@ -118,31 +135,55 @@ php artisan serve
 
 Buka `http://127.0.0.1:8000`.
 
-Agar bisa diakses rekan satu tim lewat jaringan lokal (mis. frontend di laptop lain mengakses backend di laptop Anda):
+Agar bisa diakses lewat jaringan lokal:
 
 ```bash
 php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-Lalu rekan Anda mengakses `http://<IP-LAN-laptop-Anda>:8000`. Pastikan firewall Windows mengizinkan port tersebut.
-
-### 3.7 Akun demo hasil seeder
+### 3.8 Akun demo hasil seeder
 
 Semua akun memakai password **`password`**.
 
-| Nama | Email | Role |
-|---|---|---|
-| Admin Rapma FM | `admin@rapma.test` | `admin` |
-| Developer Rapma FM | `developer@rapma.test` | `developer` |
-| Peminjam Demo | `peminjam@rapma.test` | `peminjam` |
+| Nama | Email | Role | Login |
+|---|---|---|---|
+| Admin Rapma FM | `admin@rapma.test` | `admin` | `/admin/masuk` |
+| Developer Rapma FM | `developer@rapma.test` | `developer` | `/admin/masuk` |
+| Peminjam Demo | `peminjam@rapma.test` | `peminjam` | `/masuk` |
 
-### 3.8 Menjalankan tes
+### 3.9 Menjalankan tes
 
 ```bash
 php artisan test
 ```
 
-Tes memakai SQLite in-memory (lihat `phpunit.xml`) sehingga **tidak menyentuh database `rapmaloan`** di laptop Anda. Jika muncul error `could not find driver` untuk sqlite, aktifkan ekstensi `pdo_sqlite` di `php.ini`.
+Tes memakai SQLite in-memory (lihat `phpunit.xml`) sehingga **tidak menyentuh database `rapmaloan`**. Jika muncul error `could not find driver` untuk sqlite, aktifkan ekstensi `pdo_sqlite` di `php.ini`.
+
+### 3.10 Menjalankan scheduler (pengingat & kedaluwarsa)
+
+Dua tugas otomatis tersedia:
+
+- `php artisan loans:send-overdue-reminders` — mengirim notifikasi pengingat untuk peminjaman terlambat (maksimal sekali sehari per peminjaman).
+- `php artisan loans:expire-pending` — membatalkan otomatis pengajuan `pending` yang melewati batas waktu dan mengembalikan stok.
+
+Keduanya sudah dijadwalkan di `routes/console.php`. Untuk menjalankannya otomatis, tambahkan cron di server:
+
+```cron
+* * * * * cd /path/to/rapmaLoan && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Di Windows Task Scheduler, buat tugas per menit yang menjalankan:
+
+```powershell
+php artisan schedule:run
+```
+
+Bisa juga menjalankan manual:
+
+```bash
+php artisan loans:send-overdue-reminders
+php artisan loans:expire-pending --days=3
+```
 
 ---
 
@@ -150,25 +191,26 @@ Tes memakai SQLite in-memory (lihat `phpunit.xml`) sehingga **tidak menyentuh da
 
 | Variabel | Default | Keterangan |
 |---|---|---|
-| `APP_KEY` | kosong | Wajib diisi lewat `php artisan key:generate`. Dipakai untuk enkripsi cookie dan fallback secret JWT. |
-| `APP_URL` | `http://localhost` | Sesuaikan dengan alamat server, mis. `http://127.0.0.1:8000`. Dipakai untuk klaim `iss`/`aud` JWT. |
+| `APP_KEY` | kosong | Wajib diisi lewat `php artisan key:generate`. |
+| `APP_URL` | `http://localhost` | Sesuaikan alamat server, mis. `http://127.0.0.1:8000`. |
+| `APP_ENV` / `APP_DEBUG` | `local` / `true` | Untuk produksi gunakan `production` / `false`. |
 | `DB_CONNECTION` | `mysql` | Gunakan `mysql`. |
-| `DB_HOST` | `127.0.0.1` | Host MySQL. |
-| `DB_PORT` | `3306` | Port MySQL. |
+| `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3306` | Koneksi MySQL. |
 | `DB_DATABASE` | `rapmaloan` | Nama database. |
-| `DB_USERNAME` / `DB_PASSWORD` | `root` / kosong | Kredensial MySQL di laptop masing-masing. |
-| `JWT_SECRET` | kosong | Secret khusus JWT. Jika kosong, otomatis memakai `APP_KEY`. Cukup isi salah satu. |
+| `DB_USERNAME` / `DB_PASSWORD` | `root` / kosong | Kredensial MySQL. |
+| `JWT_SECRET` | kosong | Secret khusus JWT. Jika kosong, memakai `APP_KEY`. |
 | `JWT_TTL` | `60` | Masa berlaku access token (menit). |
-| `JWT_REFRESH_TTL` | `20160` | Masa berlaku refresh token (menit ≈ 14 hari). |
-| `JWT_LEEWAY` | `30` | Toleransi selisih waktu (detik) saat validasi token. |
-| `RAPMA_ADMIN_WA` | `6281234567890` | Nomor WhatsApp admin tujuan redirect setelah pengajuan. Format `08...` otomatis diubah menjadi `628...`. **Ganti dengan nomor asli.** |
-| `MAIL_MAILER` | `log` | Untuk pengembangan lokal, email lupa password ditulis ke `storage/logs/laravel.log`. Isi konfigurasi SMTP jika ingin email benar-benar terkirim. |
+| `JWT_REFRESH_TTL` | `20160` | Masa berlaku refresh token (menit / 14 hari). |
+| `JWT_LEEWAY` | `30` | Toleransi selisih waktu validasi token (detik). |
+| `RAPMA_ADMIN_WA` | `6281234567890` | Nomor WhatsApp admin tujuan redirect pengajuan. Format `08...` otomatis diubah ke `628...`. **Ganti dengan nomor asli.** |
+| `RAPMA_DENDA_PER_HARI` | `5000` | Nominal denda keterlambatan per hari (Rupiah). |
+| `RAPMA_PENDING_EXPIRED_DAYS` | `3` | Umur maksimal pengajuan `pending` sebelum dibatalkan otomatis. |
+| `MAIL_MAILER` | `log` | Untuk lokal, email ditulis ke `storage/logs/laravel.log`. Isi SMTP untuk pengiriman nyata. |
 
 ### Penting soal banyak laptop
 
-- Setiap laptop punya `.env`, `APP_KEY`, dan `JWT_SECRET` sendiri. **Token JWT dari laptop A tidak berlaku di laptop B** bila secret berbeda. Ini normal.
-- Setiap laptop memakai database lokalnya sendiri. Data yang dibuat di satu laptop tidak otomatis muncul di laptop lain.
-- Jika tim ingin memakai satu database bersama, arahkan `DB_HOST` ke IP laptop yang menjalankan MySQL dan samakan `APP_KEY`/`JWT_SECRET` di semua `.env`, lalu pastikan user MySQL mengizinkan koneksi remote. Untuk pengembangan harian, database lokal terpisah lebih disarankan.
+- Setiap laptop punya `.env`, `APP_KEY`, dan `JWT_SECRET` sendiri. Token dari laptop A tidak berlaku di laptop B bila secret berbeda.
+- Setiap laptop memakai database lokalnya sendiri.
 - Jangan pernah membagikan `.env` atau `APP_KEY` ke publik repository.
 
 ---
@@ -177,502 +219,160 @@ Tes memakai SQLite in-memory (lihat `phpunit.xml`) sehingga **tidak menyentuh da
 
 ### 5.1 Alur JWT
 
-- Login/daftar dilakukan lewat form web (`POST /masuk`, `POST /daftar`).
-- Saat berhasil, server menerbitkan **access token** (60 menit) dan **refresh token** (14 hari) lalu menyimpannya di cookie **HttpOnly**: `access_token` dan `refresh_token`.
-- Cookie dienkripsi Laravel, sehingga **tidak bisa dibaca nilainya lewat `document.cookie`/JavaScript**. Ini disengaja demi keamanan.
-- Middleware global `JwtWebMiddleware` memverifikasi cookie di setiap request web:
-  - access token valid → user dikenali (`Auth::user()` / `$request->user()`);
-  - access token kedaluwarsa tapi refresh token valid → refresh token dirotasi (token lama di-blacklist) dan cookie baru dipasang otomatis;
+- Login/daftar lewat form web (`POST /masuk`, `POST /daftar`; admin di `POST /admin/masuk`).
+- Saat berhasil, server menerbitkan **access token** (60 menit) dan **refresh token** (14 hari) di cookie **HttpOnly**: `access_token` dan `refresh_token`.
+- Middleware global `JwtWebMiddleware` memverifikasi cookie di setiap request:
+  - access token valid → user dikenali;
+  - access token kedaluwarsa tapi refresh token valid → refresh token dirotasi dan cookie baru dipasang otomatis;
   - tidak ada token valid → dianggap tamu.
-- Logout (`POST /keluar`) mem-blacklist kedua token dan menghapus cookie.
-- Selain cookie, access token juga bisa dikirim lewat header `Authorization: Bearer <access_token>`. Ini berguna untuk pengujian otomatis/Postman.
-- Payload JWT memuat `sub` (id user), `role`, `type` (`access`/`refresh`), `jti`, `iat`, `nbf`, `exp`.
+- Logout (`POST /keluar`) mem-blacklist token dan menghapus cookie.
+- Access token juga bisa dikirim lewat header `Authorization: Bearer <access_token>` untuk pengujian/Postman.
 
 ### 5.2 Role
 
 | Role | Kemampuan |
 |---|---|
-| `peminjam` | Login, lihat katalog, ajukan peminjaman, kelola profil sendiri |
-| `admin` | Semua hak `peminjam` + CRUD barang, kategori, peminjaman, user |
+| `peminjam` | Login, lihat katalog, ajukan/batalkan peminjaman, ajukan pengembalian & perpanjangan, kelola profil & notifikasi |
+| `admin` | Kelola barang, kategori, peminjaman, user, laporan, Akun Saya |
 | `developer` | Sama dengan `admin` |
 
-Middleware yang dipakai di route:
+---
 
-| Middleware | Fungsi |
-|---|---|
-| `jwt.web.auth` | Wajib login (access token valid). Jika tidak, user **diarahkan (302)** ke `/masuk` (dengan `?lanjut={id}` bila route memiliki parameter `id`). |
-| `jwt.web.role:admin,developer` | Wajib role `admin` atau `developer`. Jika role lain/kurang → **403 JSON** `{"message":"Akses ditolak. Fitur ini hanya untuk admin dan developer."}` |
+## 6. Daftar Route Penting
 
-### 5.3 CSRF (wajib untuk request non-GET)
+### Publik
+- `GET /` — beranda (admin/developer diarahkan ke `/panel`)
+- `GET /katalog`, `GET /alat/{id}` — katalog & detail
+- `GET /masuk`, `POST /masuk`, `GET /daftar`, `POST /daftar`
+- `GET /admin/masuk`, `POST /admin/masuk`
+- `GET /lupa-password`, `POST /lupa-password`, `GET /reset-password/{token}`, `POST /reset-password`
+- `GET /admin/barang` — JSON daftar barang
 
-Semua route berada di grup `web`, sehingga `POST`, `PUT`, `PATCH`, `DELETE` memerlukan **token CSRF**:
+### Peminjam (JWT role `peminjam`)
+- `GET /pinjam/{id}`, `POST /pinjam/{id}`
+- `GET /profil/peminjaman/{loan}`
+- `POST /profil/peminjaman/{loan}/batal`
+- `POST /profil/peminjaman/{loan}/kembalikan`
+- `POST /profil/peminjaman/{loan}/perpanjang`
 
-- Form HTML: sertakan `@csrf` (atau `<input type="hidden" name="_token" value="...">`).
-- Fetch/AJAX: kirim header `X-CSRF-TOKEN` dari `<meta name="csrf-token" content="{{ csrf_token() }}">`, atau gunakan axios yang otomatis membaca cookie `XSRF-TOKEN`.
+### Semua user login
+- `GET /profil`, `PUT|PATCH /profil`
+- `GET /notifikasi`, `POST /notifikasi/{id}/baca`, `POST /notifikasi/baca-semua`
+- `POST /keluar`
 
-Tanpa token CSRF, request akan ditolak **419 Page Expired**.
+### Panel admin/developer (`/panel`)
+- `GET /panel` — dashboard
+- `GET /panel/barang`, `/panel/barang/tambah`, `/panel/barang/{item}/edit`
+- `GET /panel/kategori`, `/panel/kategori/tambah`, `/panel/kategori/{category}/edit`
+- `GET /panel/peminjaman`, `GET /panel/peminjaman/{loan}`, `GET /panel/peminjaman/laporan`, `GET /panel/peminjaman/export` (`format=csv|excel`)
+- `GET /panel/stok/riwayat` — riwayat mutasi stok (filter barang, tipe, tanggal)
+- `GET /panel/user`, `GET /panel/user/export`, `GET /panel/user/{user}`, `/tambah`, `/edit`
+- `GET /panel/akun`, `PUT|PATCH /panel/akun`
 
-Contoh fetch dari halaman Blade di project yang sama:
-
-```html
-<meta name="csrf-token" content="{{ csrf_token() }}">
-
-<script>
-async function simpanBarang(payload) {
-    const res = await fetch('/admin/barang', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-        },
-        credentials: 'same-origin',
-        body: JSON.stringify(payload),
-    });
-
-    const data = await res.json();
-    if (!res.ok) {
-        // 422 -> data.errors berisi error validasi per field
-        console.error(data);
-        return;
-    }
-    console.log(data);
-}
-</script>
-```
-
-> Catatan: gunakan `Accept: application/json` agar error validasi dikembalikan sebagai JSON (422), bukan redirect balik dengan session error.
+### JSON admin/developer (`/admin`, prefix `admin.`)
+- CRUD barang: `POST /admin/barang`, `GET|PUT|PATCH|DELETE /admin/barang/{item}`
+- CRUD kategori: `/admin/kategori`
+- CRUD peminjaman: `GET /admin/peminjaman`, `GET|PUT|PATCH|DELETE /admin/peminjaman/{loan}`
+- CRUD user: `/admin/user`
 
 ---
 
-## 6. Ringkasan Route
+## 7. Status Peminjaman & Stok
 
-Dicetak dari `php artisan route:list --except-vendor` (35 route).
+Status yang digunakan: `pending`, `disetujui`, `selesai`, `ditolak`, `dibatalkan`.
 
-### 6.1 Halaman & Autentikasi
-
-| Method | URL | Nama Route | Akses | Keterangan |
-|---|---|---|---|---|
-| GET | `/` | `beranda` | Publik | Beranda, 3 barang pertama |
-| GET | `/katalog` | `katalog` | Publik | Katalog dari tabel `items`; query `?cari=` (nama/kode) dan `?kategori=` (nama kategori) |
-| GET | `/alat/{id}` | `detail` | Publik | Detail satu barang |
-| GET | `/masuk` | `masuk` | Publik | Halaman login (jika sudah login diarahkan ke beranda) |
-| POST | `/masuk` | — | Publik | Proses login; set cookie JWT lalu redirect ke `/pinjam/{lanjut}` atau `/katalog` |
-| GET | `/daftar` | `daftar` | Publik | Halaman register |
-| POST | `/daftar` | — | Publik | Daftar akun `peminjam` baru, langsung login (cookie JWT) |
-| POST | `/keluar` | `keluar` | Publik* | Blacklist token & hapus cookie, redirect ke beranda |
-| GET | `/lupa-password` | `password.request` | Publik | Form lupa password |
-| POST | `/lupa-password` | `password.email` | Publik | Kirim link reset ke email |
-| GET | `/reset-password/{token}` | `password.reset` | Publik | Form password baru (`?email=`) |
-| POST | `/reset-password` | `password.update` | Publik | Simpan password baru |
-
-\* Logout tetap memerlukan CSRF.
-
-### 6.2 Peminjaman (peminjam yang sudah login)
-
-| Method | URL | Nama Route | Akses | Keterangan |
-|---|---|---|---|---|
-| GET | `/pinjam/{id}` | `pinjam` | JWT | Form pengajuan untuk barang `{id}`. 404 jika stok tersedia habis |
-| POST | `/pinjam/{id}` | `pinjam.kirim` | JWT | Simpan pengajuan, kurangi stok, redirect ke WhatsApp admin |
-
-### 6.3 Profil (semua user login)
-
-| Method | URL | Akses | Keterangan |
-|---|---|---|---|
-| GET | `/profil` | JWT | Lihat profil sendiri + `loans_count` |
-| PUT/PATCH | `/profil` | JWT | Edit nama, email, no_hp, dan/atau ganti password |
-
-### 6.4 Barang
-
-| Method | URL | Akses | Keterangan |
-|---|---|---|---|
-| GET | `/admin/barang` | **Publik** | Daftar semua barang + kategori. Query `?cari=` (nama/kode). Meski berawalan `/admin`, endpoint ini terbuka untuk umum. |
-| POST | `/admin/barang` | JWT + admin/developer | Tambah barang |
-| GET | `/admin/barang/{item}` | JWT + admin/developer | Detail satu barang + kategori |
-| PUT/PATCH | `/admin/barang/{item}` | JWT + admin/developer | Edit barang (bisa sebagian field) |
-| DELETE | `/admin/barang/{item}` | JWT + admin/developer | Hapus barang |
-
-### 6.5 Kategori
-
-| Method | URL | Akses | Keterangan |
-|---|---|---|---|
-| GET | `/admin/kategori` | JWT + admin/developer | Daftar kategori + `items_count`. Query `?cari=` (nama kategori) |
-| POST | `/admin/kategori` | JWT + admin/developer | Tambah kategori |
-| GET | `/admin/kategori/{category}` | JWT + admin/developer | Detail kategori + `items_count` + daftar `items` |
-| PUT/PATCH | `/admin/kategori/{category}` | JWT + admin/developer | Edit kategori (bisa sebagian field) |
-| DELETE | `/admin/kategori/{category}` | JWT + admin/developer | Hapus kategori (ditolak jika masih dipakai barang) |
-
-### 6.6 Peminjaman (manajemen)
-
-| Method | URL | Akses | Keterangan |
-|---|---|---|---|
-| GET | `/admin/peminjaman` | JWT + admin/developer | Semua peminjaman + `user` + `details.item`. Query `?status=` dan `?cari=` (nama/email peminjam) |
-| GET | `/admin/peminjaman/{loan}` | JWT + admin/developer | Detail satu peminjaman |
-| PUT/PATCH | `/admin/peminjaman/{loan}` | JWT + admin/developer | Ubah `status`, `catatan_admin`, `tanggal_kembali_aktual`; stok menyesuaikan otomatis |
-| DELETE | `/admin/peminjaman/{loan}` | JWT + admin/developer | Hapus peminjaman; stok dikembalikan bila masih ditahan |
-
-### 6.7 User (manajemen)
-
-| Method | URL | Akses | Keterangan |
-|---|---|---|---|
-| GET | `/admin/user` | JWT + admin/developer | Semua user + `loans_count`. Query `?role=` dan `?cari=` (nama/email/no_hp) |
-| POST | `/admin/user` | JWT + admin/developer | Tambah user (termasuk penentuan role) |
-| GET | `/admin/user/{user}` | JWT + admin/developer | Detail user + `loans_count` |
-| PUT/PATCH | `/admin/user/{user}` | JWT + admin/developer | Edit user, role, dan reset password |
-| DELETE | `/admin/user/{user}` | JWT + admin/developer | Hapus user (dengan aturan pengaman) |
+- `pending` dan `disetujui` **menahan stok** (`stok_tersedia` berkurang).
+- `selesai`, `ditolak`, dan `dibatalkan` **melepas stok**.
+- Pembatalan oleh peminjam hanya untuk status `pending` dan mengisi `dibatalkan_pada`.
+- Pengajuan `pending` dapat dibatalkan otomatis oleh scheduler (`loans:expire-pending`).
+- Setiap perubahan status dicatat di tabel `loan_status_histories` (audit trail: dari, ke, user, catatan, waktu).
+- Saat status menjadi `selesai`: `tanggal_kembali_aktual` terisi otomatis bila kosong, denda dihitung dari keterlambatan (`RAPMA_DENDA_PER_HARI`), dan kondisi master barang diperbarui mengikuti kondisi terburuk yang dilaporkan.
 
 ---
 
-## 7. Detail Kontrak Data
+## 8. Persetujuan & Pengembalian
 
-Format sukses umum:
-
-```json
-{
-  "message": "Barang berhasil ditambahkan.",
-  "data": { }
-}
-```
-
-Untuk endpoint daftar:
-
-```json
-{
-  "data": [ ]
-}
-```
-
-Format error validasi (HTTP 422) mengikuti bawaan Laravel:
-
-```json
-{
-  "message": "Kode barang sudah digunakan.",
-  "errors": {
-    "kode_barang": ["Kode barang sudah digunakan."]
-  }
-}
-```
-
-### 7.1 Barang (`Item`)
-
-Kolom tabel `items`: `id`, `category_id`, `kode_barang`, `nama_barang`, `ikon`, `deskripsi`, `stok_total`, `stok_tersedia`, `kondisi`, `lokasi_penyimpanan`, `created_at`, `updated_at`.
-
-| Field | Wajib saat tambah | Aturan |
-|---|---|---|
-| `category_id` | Ya | Integer, harus ada di tabel `categories` |
-| `kode_barang` | Ya | String maks 50, **unik** |
-| `nama_barang` | Ya | String maks 150 |
-| `ikon` | Tidak | String maks 10 (mis. emoji) |
-| `deskripsi` | Tidak | Teks |
-| `stok_total` | Ya | Integer ≥ 0 |
-| `stok_tersedia` | Ya | Integer ≥ 0 dan **tidak boleh melebihi `stok_total`** |
-| `kondisi` | Ya | Salah satu: `baik`, `rusak_ringan`, `rusak_berat` |
-| `lokasi_penyimpanan` | Tidak | String maks 255 |
-
-Saat `PUT/PATCH`, semua field bersifat `sometimes` (field yang tidak dikirim tidak diubah). Pengecekan stok memakai nilai akhir (gabungan data lama dan baru).
-
-Contoh `POST /admin/barang`:
-
-```json
-{
-  "category_id": 1,
-  "kode_barang": "RAPMA-022",
-  "nama_barang": "Speaker Aktif",
-  "ikon": "🔊",
-  "deskripsi": "Speaker aktif 15 inci.",
-  "stok_total": 3,
-  "stok_tersedia": 3,
-  "kondisi": "baik",
-  "lokasi_penyimpanan": "Gudang"
-}
-```
-
-Respons `201`:
-
-```json
-{
-  "message": "Barang berhasil ditambahkan.",
-  "data": {
-    "id": 22,
-    "category_id": 1,
-    "kode_barang": "RAPMA-022",
-    "nama_barang": "Speaker Aktif",
-    "stok_total": 3,
-    "stok_tersedia": 3,
-    "kondisi": "baik",
-    "category": { "id": 1, "nama_kategori": "Audio", "deskripsi": "..." }
-  }
-}
-```
-
-Aturan hapus: barang yang sudah memiliki riwayat di `loan_details` **tidak bisa dihapus** → HTTP 422:
-
-```json
-{
-  "message": "Barang tidak dapat dihapus karena sudah memiliki riwayat peminjaman."
-}
-```
-
-### 7.2 Kategori (`Category`)
-
-Kolom: `id`, `nama_kategori`, `deskripsi`, `created_at`, `updated_at`.
-
-| Field | Wajib saat tambah | Aturan |
-|---|---|---|
-| `nama_kategori` | Ya | String maks 100, **unik** |
-| `deskripsi` | Tidak | Teks |
-
-- `GET /admin/kategori` menyertakan `items_count`.
-- `GET /admin/kategori/{id}` menyertakan `items_count` dan array `items`.
-- Hapus kategori yang masih dipakai barang → HTTP 422 `Kategori tidak dapat dihapus karena masih digunakan oleh barang.`
-
-### 7.3 Pengajuan Peminjaman (alur peminjam)
-
-Alur halaman:
-
-1. `GET /katalog` → pilih barang → `GET /alat/{id}` → klik **Pinjam**.
-2. `GET /pinjam/{id}` → jika belum login diarahkan ke `/masuk?lanjut={id}` (setelah login/daftar otomatis kembali ke form).
-3. Isi form lalu `POST /pinjam/{id}`:
-
-| Field | Wajib | Aturan |
-|---|---|---|
-| `mulai` | Ya | Tanggal, tidak boleh sebelum hari ini (`after_or_equal:today`) |
-| `selesai` | Ya | Tanggal, tidak boleh sebelum `mulai` |
-| `jumlah` | Ya | Integer ≥ 1 dan ≤ `stok_tersedia` barang |
-| `keperluan` | Ya | String maks 500 |
-
-Yang terjadi saat berhasil (`302` redirect ke `https://wa.me/{RAPMA_ADMIN_WA}?text=...`):
-
-1. Baris `loans` dibuat: `user_id`, `tanggal_pinjam` = `mulai`, `tanggal_kembali_rencana` = `selesai`, `status` = `pending`, `keperluan`.
-2. Baris `loan_details` dibuat: `item_id`, `jumlah_pinjam` = `jumlah`, `kondisi_awal` = kondisi barang saat itu.
-3. `items.stok_tersedia` dikurangi sebesar `jumlah` (dalam transaksi database dengan `lockForUpdate`).
-4. Pesan WhatsApp berisi nama, email, no HP peminjam, daftar barang (`Nama (kode) xJumlah`), tanggal pinjam/kembali, keperluan, dan status. Nomor `08...` otomatis dinormalisasi menjadi `628...`.
-
-Catatan:
-- Karena respons berupa redirect ke WhatsApp, **peminjam tidak menerima JSON** dari endpoint ini. Jika frontend ingin menampilkan konfirmasi dulu, gunakan redirect yang ada atau minta penyesuaian endpoint.
-- Jika `jumlah` melebihi stok saat transaksi, validasi gagal dengan error pada field `jumlah`.
-
-### 7.4 Manajemen Peminjaman (admin/developer)
-
-Field yang bisa diubah lewat `PUT/PATCH /admin/peminjaman/{loan}`:
-
-| Field | Aturan |
-|---|---|
-| `status` | `pending`, `disetujui`, `selesai`, `ditolak` |
-| `catatan_admin` | Teks atau `null` |
-| `tanggal_kembali_aktual` | Tanggal/waktu atau `null` |
-
-Aturan stok & tanggal:
-
-| Perubahan status | Efek stok |
-|---|---|
-| `pending`/`disetujui` → `pending`/`disetujui` | Stok tetap ditahan |
-| `pending`/`disetujui` → `selesai`/`ditolak` | Stok dikembalikan (dibatasi maksimal `stok_total`) |
-| `selesai`/`ditolak` → `pending`/`disetujui` | Dicek dulu ketersediaan stok; jika tidak cukup → 422 pada field `status`, stok tidak berubah |
-
-- Jika status diubah menjadi `selesai` dan `tanggal_kembali_aktual` tidak dikirim serta belum pernah terisi, sistem otomatis mengisinya dengan waktu sekarang.
-- `DELETE /admin/peminjaman/{loan}` mengembalikan stok jika status masih `pending`/`disetujui`, lalu menghapus `loans` beserta `loan_details` (cascade).
-
-Contoh respons satu peminjaman:
-
-```json
-{
-  "data": {
-    "id": 1,
-    "user_id": 3,
-    "tanggal_pinjam": "2026-12-29T00:00:00.000000Z",
-    "tanggal_kembali_rencana": "2026-12-31T00:00:00.000000Z",
-    "tanggal_kembali_aktual": null,
-    "status": "pending",
-    "keperluan": "Acara kampus",
-    "catatan_admin": null,
-    "user": { "id": 3, "name": "Peminjam Demo", "email": "peminjam@rapma.test", "no_hp": "081200000003" },
-    "details": [
-      {
-        "id": 1,
-        "loan_id": 1,
-        "item_id": 3,
-        "jumlah_pinjam": 2,
-        "kondisi_awal": "baik",
-        "item": { "id": 3, "kode_barang": "RAPMA-003", "nama_barang": "Speaker" }
-      }
-    ]
-  }
-}
-```
-
-### 7.5 Manajemen User (admin/developer)
-
-Field di tabel `users`: `id`, `name`, `email`, `no_hp`, `role`, `password` (hidden), `email_verified_at`, `remember_token` (hidden), `created_at`, `updated_at`.
-
-`POST /admin/user`:
-
-| Field | Wajib | Aturan |
-|---|---|---|
-| `name` | Ya | String maks 255 |
-| `email` | Ya | Email valid, maks 255, **unik** |
-| `no_hp` | Tidak | String maks 20 |
-| `password` | Ya | String minimal 8 karakter |
-| `role` | Tidak | `developer`, `admin`, `peminjam` (default `peminjam`) |
-
-`PUT/PATCH /admin/user/{user}`: field bersifat `sometimes`. `password` hanya diproses jika dikirim (min 8). Field `password` tidak pernah muncul di respons JSON.
-
-Aturan pengaman:
-
-- User tidak dapat mengubah role akun sendiri → 422 pada field `role` (`Anda tidak dapat mengubah role akun sendiri.`).
-- `developer` terakhir tidak dapat diturunkan role-nya → 422 pada field `role`.
-- User tidak dapat menghapus akun sendiri → 422 `Anda tidak dapat menghapus akun sendiri.`
-- `developer` terakhir tidak dapat dihapus → 422 `Developer terakhir tidak dapat dihapus.`
-- User yang punya riwayat peminjaman tidak dapat dihapus → 422 `User tidak dapat dihapus karena memiliki riwayat peminjaman.` (mencegah riwayat `loans` ikut terhapus cascade).
-
-### 7.6 Profil Sendiri (semua user login)
-
-`GET /profil` → data user yang sedang login beserta `loans_count`.
-
-`PUT/PATCH /profil`:
-
-| Field | Aturan |
-|---|---|
-| `name` | Terkadang wajib, string maks 255 |
-| `email` | Terkadang wajib, email valid, unik (kecuali email sendiri) |
-| `no_hp` | Terkadang, string maks 20 atau null |
-| `password_lama` | Wajib jika mengganti password |
-| `password` | Password baru minimal 8 karakter; wajib disertai `password_confirmation` |
-| `password_confirmation` | Harus sama dengan `password` |
-
-`role` sengaja diabaikan di endpoint profil; hanya bisa diubah lewat `/admin/user/{id}`.
-
-Contoh ganti password:
-
-```json
-{
-  "password_lama": "password",
-  "password": "passwordbaru123",
-  "password_confirmation": "passwordbaru123"
-}
-```
-
-Jika `password_lama` salah → 422 pada field `password_lama`.
-
-### 7.7 Lupa Password
-
-1. `POST /lupa-password` dengan `{ "email": "user@email.com" }`.
-2. Respons selalu sama (redirect balik + pesan sukses), baik email terdaftar maupun tidak, demi keamanan.
-3. Jika terdaftar, email berisi link `GET /reset-password/{token}?email=...` berlaku **60 menit**.
-4. `POST /reset-password` dengan `token`, `email`, `password`, `password_confirmation` (min 8).
-5. Token yang salah/kedaluwarsa → error pada field `email`: `Link reset password tidak valid atau sudah kedaluwarsa.`
-6. Berhasil → redirect ke `/masuk` dengan pesan `Password berhasil diubah. Silakan masuk dengan password baru.`
-
-Karena `.env` default memakai `MAIL_MAILER=log`, di lingkungan lokal link reset **tidak dikirim ke inbox** melainkan tertulis di:
-
-```
-storage/logs/laravel.log
-```
-
-Cari baris subject `Atur Ulang Password - Rapma FM` untuk menemukan link reset. Untuk pengiriman nyata, isi konfigurasi SMTP di `.env` (mis. `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`).
+1. Peminjam mengajukan peminjaman (bisa multi-barang) → status `pending`, redirect ke WhatsApp admin.
+2. Admin menyetujui (`disetujui`) atau menolak (`ditolak`) dari halaman panel.
+3. Peminjam dapat mengajukan **pengembalian** dan/atau **perpanjangan** dari detail peminjaman.
+4. Admin memeriksa kondisi tiap barang, mengisi `kondisi_kembali` dan catatan, lalu mengubah status menjadi `selesai`.
+5. Untuk menyetujui perpanjangan, admin mengubah **Tanggal Kembali Rencana** di form detail peminjaman lalu menyimpan.
 
 ---
 
-## 8. Aturan Bisnis Penting
+## 9. Laporan & Export
 
-- Daftar publik (`POST /daftar`) selalu membuat role `peminjam`; role lain hanya lewat manajemen user.
-- Hapus barang ditolak bila ada `loan_details`; hapus kategori ditolak bila ada `items`; hapus user ditolak bila ada `loans`.
-- Stok `items.stok_tersedia` hanya berubah karena: pengajuan peminjaman (berkurang), perubahan status peminjaman, penghapusan peminjaman, dan edit barang oleh admin.
-- Status peminjaman yang "menahan stok": `pending` dan `disetujui`. Status yang "melepas stok": `selesai` dan `ditolak`.
-- Semua operasi yang mengubah stok peminjaman dibungkus transaksi database dan penguncian baris (`lockForUpdate`).
-- Password selalu di-hash (cast `hashed` pada model `User`).
+- **Cetak/PDF**: `/panel/peminjaman/laporan` (gunakan menu Cetak → Simpan sebagai PDF di browser). Mendukung filter yang sama dengan daftar peminjaman.
+- **CSV**: `/panel/peminjaman/export` (memuat kondisi kembali, catatan barang, denda, pembatalan).
+- **Excel (SpreadsheetML)**: `/panel/peminjaman/export?format=excel`.
+- **User CSV**: `/panel/user/export` (mengikuti filter cari/role).
 
 ---
 
-## 9. Struktur File Backend
+## 10. Upload Gambar Barang
+
+- Field `gambar` menerima JPG, JPEG, PNG, atau WEBP maksimal 2 MB.
+- File disimpan di `public/uploads/barang/` dan diakses lewat `asset('uploads/...')`.
+- Pastikan folder `public/uploads` dapat ditulis oleh proses web server di produksi.
+
+---
+
+## 11. Keamanan & Akun
+
+- **Verifikasi email**: pendaftaran mengirim link verifikasi; fitur peminjaman baru aktif setelah email terverifikasi (`/email/verifikasi`). Mengubah email akan mereset status verifikasi dan mengirim ulang link.
+- **Kebijakan password**: minimal 10 karakter, mengandung huruf besar & kecil, angka, simbol, serta tidak memakai password umum. Berlaku saat daftar, reset password, ganti password, dan manajemen user.
+- **Rate limit & lockout**: route login/daftar/lupa/reset dibatasi throttle; 5 percobaan login gagal untuk kombinasi email + IP mengunci sementara selama 15 menit (dapat diatur lewat `RAPMA_LOGIN_MAX_ATTEMPTS` dan `RAPMA_LOGIN_LOCK_SECONDS`).
+- **Sesi & perangkat**: setiap login tercatat di tabel `auth_sessions`; pengguna dapat melihat dan mencabut sesi lain (`/keamanan/sesi`). Refresh token berotasi dan reuse terdeteksi akan mencabut sesi. Logout memasukkan token ke `revoked_tokens` (persisten) dan cache.
+- **Pencabutan otomatis**: perubahan password/email/role/status oleh admin atau pengguna sendiri menaikkan `auth_version` dan mencabut semua sesi lama, lalu mengirim notifikasi keamanan via email.
+- **Akun nonaktif & wajib ganti password**: admin dapat menonaktifkan user; user dapat menonaktifkan akun sendiri dengan konfirmasi password. Akun yang dibuat admin/demo memiliki `must_change_password` sehingga wajib mengganti password di `/ganti-password` sebelum mengakses fitur lain.
+- **Audit log**: login sukses/gagal/dikunci, logout, perubahan akun, pencabutan sesi, CRUD data, export/laporan, dan akses ditolak tercatat di `activity_logs` dan dapat dilihat admin di `/panel/log-aktivitas`.
+- **Hardening**: middleware menambahkan header keamanan (CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, HSTS saat HTTPS). Di produksi aktifkan `RAPMA_FORCE_HTTPS=true` dan `SESSION_SECURE_COOKIE=true`.
+
+---
+
+## 12. Kesiapan Produksi
+
+Checklist sebelum deploy:
+
+```bash
+composer install --no-dev --optimize-autoloader
+npm ci
+npm run build
+php artisan migrate --force
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+- Set `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` sesuai domain.
+- Arahkan document root web server ke folder `public/`.
+- Pastikan `storage/` dan `bootstrap/cache/` writable, serta `public/uploads/` writable untuk gambar barang.
+- Jalankan scheduler (`php artisan schedule:run` per menit via cron/Task Scheduler).
+- Salin `.env.production.example` menjadi `.env` lalu sesuaikan `APP_URL`, kredensial database, SMTP, `JWT_SECRET`, dan `APP_KEY` (`php artisan key:generate`).
+- Konfigurasikan SMTP (`MAIL_*`) agar email verifikasi, reset password, dan notifikasi keamanan benar-benar terkirim.
+- Gunakan HTTPS di produksi (`RAPMA_FORCE_HTTPS=true`, `SESSION_SECURE_COOKIE=true`).
+- Jalankan `php artisan migrate --force` setelah update (termasuk tabel `auth_sessions`, `revoked_tokens`, `activity_logs`, dan kolom keamanan pada `users`).
+
+CI sederhana tersedia di `.github/workflows/tests.yml` untuk menjalankan tes otomatis di setiap push/PR.
+
+---
+
+## 13. Struktur Singkat
 
 ```
 app/
-├── Http/
-│   ├── Controllers/
-│   │   ├── AuthController.php             # login, register, logout (JWT cookie)
-│   │   ├── PasswordResetController.php    # lupa & reset password
-│   │   ├── ProfileController.php          # profil user sendiri
-│   │   ├── UserController.php             # CRUD user (admin/developer)
-│   │   ├── ItemController.php             # CRUD barang
-│   │   ├── CategoryController.php         # CRUD kategori
-│   │   └── LoanController.php             # pengajuan & manajemen peminjaman
-│   └── Middleware/
-│       ├── JwtWebMiddleware.php           # verifikasi cookie/Bearer + auto-refresh
-│       ├── JwtWebAuthMiddleware.php       # wajib login (alias jwt.web.auth)
-│       └── JwtWebRoleMiddleware.php       # cek role (alias jwt.web.role)
-├── Models/
-│   ├── User.php
-│   ├── Category.php
-│   ├── Item.php
-│   ├── loan.php                           # tabel loans
-│   └── loan_detail.php                    # tabel loan_details
-├── Notifications/ResetPasswordNotification.php
-├── Services/JwtService.php                # terbitkan/verifikasi/blacklist JWT
-└── Support/JwtCookie.php                  # pemasangan & penghapusan cookie token
-
-bootstrap/app.php                          # registrasi middleware & alias
-config/jwt.php                             # konfigurasi JWT
-config/rapma.php                           # RAPMA_ADMIN_WA
-routes/web.php                             # seluruh route aplikasi
-database/migrations/                       # skema tabel
-database/seeders/                          # UserSeeder, CategorySeeder, ItemSeeder
-resources/views/                           # halaman Blade (beranda, katalog, detail, pinjam, auth/*)
-tests/Feature/                             # tes otomatis
+  Console/Commands/      ExpirePendingLoans, SendOverdueReminders
+  Http/Controllers/      Auth, Profile, Item, Category, Loan, User, Notification, PasswordReset, EmailVerification, Session, ForcePassword
+  Http/Middleware/       JwtWeb*, SecurityHeaders, ForceHttps, EnsureEmailVerified, EnsurePasswordChanged
+  Models/                Item, Category, User, loan, loan_detail, LoanStatusHistory, AuthSession, ActivityLog, RevokedToken
+  Notifications/         LoanStatusNotification, LoanOverdueNotification, AccountSecurityNotification
+  Services/              JwtService, LoanService, LoginService, LoginThrottle
+  Support/               PasswordPolicy, ActivityLogger, JwtCookie
+database/
+  migrations/            skema utama + migrasi status dibatalkan, tracking, riwayat, notifikasi, gambar
+  seeders/               data demo
+resources/views/         Blade (beranda, katalog, detail, pinjam, profil, panel, notifikasi)
+routes/web.php           seluruh route web & JSON
+routes/console.php       jadwal scheduler
+tests/Feature/           tes fitur (loan, auth, frontend integration, fitur lanjutan)
 ```
-
-Tabel database: `users`, `categories`, `items`, `loans`, `loan_details`, `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `migrations`.
-
----
-
-## 10. Pengujian
-
-```bash
-php artisan test
-```
-
-Cakupan tes saat ini (47 tes, 338 assertion):
-
-- `tests/Feature/AuthTest.php` — login, register, logout, refresh token, akses JWT
-- `tests/Feature/ItemManagementTest.php` — CRUD & hak akses barang
-- `tests/Feature/CategoryManagementTest.php` — CRUD & hak akses kategori
-- `tests/Feature/LoanManagementTest.php` — katalog, pengajuan, WhatsApp, stok, status
-- `tests/Feature/UserManagementTest.php` — CRUD user, aturan pengaman, profil
-- `tests/Feature/PasswordResetTest.php` — lupa & reset password
-- `tests/Feature/ExampleTest.php` — halaman beranda
-
-Cek gaya kode (opsional):
-
-```bash
-vendor\bin\pint --test
-```
-
----
-
-## 11. Troubleshooting
-
-| Masalah | Penyebab & solusi |
-|---|---|
-| `could not find driver` / koneksi DB gagal | Ekstensi `pdo_mysql` belum aktif atau MySQL belum jalan. Aktifkan di `php.ini`, pastikan XAMPP MySQL berjalan, cek `DB_*` di `.env`. |
-| `SQLSTATE[HY000] [1049] Unknown database 'rapmaloan'` | Database belum dibuat. Jalankan `CREATE DATABASE rapmaloan;` lalu `php artisan migrate:fresh --seed`. |
-| `MissingAppKeyException` | Jalankan `php artisan key:generate`. |
-| Token JWT tiba-tiba tidak valid setelah ganti `.env` | `APP_KEY`/`JWT_SECRET` berubah sehingga token lama gagal diverifikasi. Login ulang. |
-| Login selalu kembali ke halaman masuk | Pastikan `APP_KEY` dan `JWT_SECRET` konsisten dan tidak ada `php artisan config:cache` dengan config lama. Jalankan `php artisan config:clear`. |
-| `419 Page Expired` | Token CSRF tidak dikirim. Sertakan `@csrf` di form atau header `X-CSRF-TOKEN` di fetch. |
-| Email lupa password tidak masuk inbox | `MAIL_MAILER=log`. Lihat link di `storage/logs/laravel.log` atau atur SMTP. |
-| `php artisan test` gagal sqlite | Aktifkan ekstensi `pdo_sqlite` di `php.ini`. |
-| Tabel/kolom tidak ditemukan | Jalankan `php artisan migrate` (atau `migrate:fresh --seed` untuk reset total). |
-| Perubahan kode tidak terbaca | Jalankan `php artisan optimize:clear`. |
-| Akses dari laptop lain gagal | Jalankan server dengan `--host=0.0.0.0`, gunakan IP LAN laptop server, dan izinkan port 8000 di firewall Windows. |
-
----
-
-## 12. Catatan untuk Tim Frontend
-
-- **Tetap di dalam aplikasi Laravel yang sama** (Blade + Tailwind CDN) adalah cara termudah: cookie JWT, CSRF, session, dan redirect berjalan otomatis.
-- Gunakan `@csrf` pada form dan meta CSRF untuk fetch/AJAX.
-- Kirim `Accept: application/json` dan `Content-Type: application/json` saat memanggil endpoint JSON. Tangani status: `200/201` sukses, `302` redirect (auth/guest/WhatsApp), `403` role tidak diizinkan, `404` data tidak ditemukan, `419` CSRF, `422` validasi (`errors` per field).
-- Untuk request non-GET, jika belum login, middleware mengembalikan **redirect 302 ke `/masuk`** (bukan 401 JSON). Frontend dapat mendeteksi `response.redirected` atau memeriksa `response.url`.
-- `GET /admin/barang` boleh dipanggil tanpa login (publik) meski URL-nya berawalan `/admin`.
-- Halaman yang sudah ada dan bisa dijadikan acuan tampilan: `resources/views/beranda.blade.php`, `katalog.blade.php`, `detail.blade.php`, `pinjam.blade.php`, `partials/kartu.blade.php`, `partials/badge.blade.php`, `auth/login.blade.php`, `auth/register.blade.php`, `auth/forgot-password.blade.php`, `auth/reset-password.blade.php`.
-- Halaman admin (dashboard barang/kategori/peminjaman/user) belum dibuat di Blade; endpoint JSON-nya sudah siap dipakai.

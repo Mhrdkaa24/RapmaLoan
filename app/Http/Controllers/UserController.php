@@ -3,14 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Notifications\AccountSecurityNotification;
+use App\Services\JwtService;
+use App\Support\ActivityLogger;
+use App\Support\PasswordPolicy;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
+    public function __construct(private JwtService $jwt) {}
+
     /**
      * Menampilkan semua user (khusus admin/developer).
      */
@@ -35,33 +41,49 @@ class UserController extends Controller
     }
 
     /**
-     * Menambah user baru (khusus admin/developer).
+     * Menambah user baru (khusus admin/developer). User wajib ganti password saat login pertama.
      */
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'no_hp' => ['nullable', 'string', 'max:20'],
-            'password' => ['required', 'string', Password::min(8)],
+            'no_hp' => ['nullable', 'string', 'max:20', 'regex:/^(?:\+62|62|0)8[1-9][0-9]{6,11}$/'],
+            'password' => PasswordPolicy::rules(),
             'role' => ['sometimes', 'required', Rule::in(['developer', 'admin', 'peminjam'])],
-        ], [
+        ], array_merge(PasswordPolicy::messages(), [
             'name.required' => 'Nama wajib diisi.',
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah terdaftar.',
-            'password.required' => 'Password wajib diisi.',
-            'password.min' => 'Password minimal 8 karakter.',
+            'no_hp.regex' => 'Format nomor WhatsApp tidak valid. Contoh: 081234567890.',
             'role.in' => 'Role harus salah satu dari: developer, admin, peminjam.',
-        ]);
+        ]));
 
         $data['role'] = $data['role'] ?? 'peminjam';
 
         $user = User::create($data);
+        $user->forceFill([
+            'must_change_password' => true,
+            'email_verified_at' => null,
+            'password_changed_at' => now(),
+        ])->save();
+
+        try {
+            event(new Registered($user));
+        } catch (\Throwable) {
+            // Pengiriman email verifikasi tidak boleh menggagalkan pembuatan user.
+        }
+
+        ActivityLogger::catat('tambah_user', 'Admin menambahkan user baru: '.$user->email, $user, [], [
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role,
+        ], 'berhasil', $request->user(), $request);
 
         return response()->json([
             'message' => 'User berhasil ditambahkan.',
-            'data' => $user,
+            'data' => $user->fresh(),
         ], 201);
     }
 
@@ -76,7 +98,7 @@ class UserController extends Controller
     }
 
     /**
-     * Memperbarui data user (khusus admin/developer).
+     * Memperbarui data user (khusus admin/developer), termasuk status aktif dan reset password.
      */
     public function update(Request $request, User $user): JsonResponse
     {
@@ -90,22 +112,23 @@ class UserController extends Controller
                 'max:255',
                 Rule::unique('users', 'email')->ignore($user->id),
             ],
-            'no_hp' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'no_hp' => ['sometimes', 'nullable', 'string', 'max:20', 'regex:/^(?:\+62|62|0)8[1-9][0-9]{6,11}$/'],
             'role' => ['sometimes', 'required', Rule::in(['developer', 'admin', 'peminjam'])],
+            'is_active' => ['sometimes', 'boolean'],
         ];
 
         if ($request->filled('password')) {
-            $rules['password'] = ['required', 'string', Password::min(8)];
+            $rules['password'] = PasswordPolicy::rules();
         }
 
-        $data = $request->validate($rules, [
+        $data = $request->validate($rules, array_merge(PasswordPolicy::messages(), [
             'name.required' => 'Nama wajib diisi.',
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah terdaftar.',
-            'password.min' => 'Password minimal 8 karakter.',
+            'no_hp.regex' => 'Format nomor WhatsApp tidak valid. Contoh: 081234567890.',
             'role.in' => 'Role harus salah satu dari: developer, admin, peminjam.',
-        ]);
+        ]));
 
         if ($user->id === $request->user()->id
             && array_key_exists('role', $data)
@@ -118,13 +141,114 @@ class UserController extends Controller
         if ($user->role === 'developer'
             && array_key_exists('role', $data)
             && $data['role'] !== 'developer'
-            && User::where('role', 'developer')->count() <= 1) {
+            && User::where('role', 'developer')->where('is_active', true)->count() <= 1) {
             throw ValidationException::withMessages([
                 'role' => 'Developer terakhir tidak dapat diturunkan role-nya.',
             ]);
         }
 
-        $user->update($data);
+        $newRole = $data['role'] ?? $user->role;
+        $newActive = array_key_exists('is_active', $data) ? (bool) $data['is_active'] : $user->is_active;
+
+        if ($user->id === $request->user()->id && ! $newActive) {
+            throw ValidationException::withMessages([
+                'is_active' => 'Anda tidak dapat menonaktifkan akun sendiri dari halaman ini.',
+            ]);
+        }
+
+        if ($user->role === 'developer'
+            && $user->is_active
+            && (! $newActive || $newRole !== 'developer')
+            && User::where('role', 'developer')->where('is_active', true)->count() <= 1) {
+            throw ValidationException::withMessages([
+                'is_active' => 'Developer aktif terakhir tidak dapat dinonaktifkan atau diturunkan.',
+            ]);
+        }
+
+        $oldValues = [
+            'name' => $user->name,
+            'email' => $user->email,
+            'no_hp' => $user->no_hp,
+            'role' => $user->role,
+            'is_active' => $user->is_active,
+        ];
+
+        $emailChanged = array_key_exists('email', $data) && strcasecmp($data['email'], $user->email) !== 0;
+        $passwordChanged = isset($data['password']);
+        $roleChanged = array_key_exists('role', $data) && $data['role'] !== $user->role;
+        $statusChanged = array_key_exists('is_active', $data) && (bool) $data['is_active'] !== (bool) $user->is_active;
+
+        $user->fill($data);
+        $user->is_active = $newActive;
+
+        if ($emailChanged) {
+            $user->email_verified_at = null;
+        }
+
+        if ($passwordChanged) {
+            $user->must_change_password = true;
+            $user->password_changed_at = now();
+        }
+
+        if ($statusChanged) {
+            if ($newActive) {
+                $user->deactivated_at = null;
+                $user->deactivation_reason = null;
+            } else {
+                $user->deactivated_at = now();
+                $user->deactivation_reason = 'Dinonaktifkan oleh admin';
+            }
+        }
+
+        $user->save();
+
+        $securityChanged = $emailChanged || $passwordChanged || $roleChanged || $statusChanged;
+
+        if ($securityChanged) {
+            $this->jwt->revokeAllSessions($user, 'perubahan_akun_oleh_admin', true);
+        }
+
+        if ($emailChanged) {
+            try {
+                $user->sendEmailVerificationNotification();
+            } catch (\Throwable) {
+                // Abaikan kegagalan email.
+            }
+        }
+
+        if ($passwordChanged) {
+            $this->kirimNotifikasi($user, 'Password akun Anda telah direset admin', 'Admin Rapma FM telah mereset password akun Anda. Gunakan password baru dari admin lalu ganti saat login berikutnya.');
+        }
+
+        if ($emailChanged) {
+            $this->kirimNotifikasi($user, 'Email akun Anda telah diubah admin', 'Admin Rapma FM telah mengubah email akun Anda. Silakan verifikasi email baru Anda.');
+        }
+
+        if ($roleChanged) {
+            $this->kirimNotifikasi($user, 'Role akun Anda telah diubah', 'Role akun Rapma FM Anda diubah menjadi '.$user->role.'.');
+        }
+
+        if ($statusChanged) {
+            $this->kirimNotifikasi(
+                $user,
+                $newActive ? 'Akun Anda telah diaktifkan kembali' : 'Akun Anda telah dinonaktifkan',
+                $newActive
+                    ? 'Akun Rapma FM Anda telah diaktifkan kembali oleh admin. Silakan masuk kembali.'
+                    : 'Akun Rapma FM Anda dinonaktifkan oleh admin. Hubungi admin untuk informasi lebih lanjut.'
+            );
+        }
+
+        ActivityLogger::catat('ubah_user', 'Admin memperbarui data user: '.$user->email, $user, $oldValues, [
+            'name' => $user->name,
+            'email' => $user->email,
+            'no_hp' => $user->no_hp,
+            'role' => $user->role,
+            'is_active' => $user->is_active,
+            'email_berubah' => $emailChanged,
+            'password_direset' => $passwordChanged,
+            'role_berubah' => $roleChanged,
+            'status_berubah' => $statusChanged,
+        ], 'berhasil', $request->user(), $request);
 
         return response()->json([
             'message' => 'User berhasil diperbarui.',
@@ -143,7 +267,7 @@ class UserController extends Controller
             ], 422);
         }
 
-        if ($user->role === 'developer' && User::where('role', 'developer')->count() <= 1) {
+        if ($user->role === 'developer' && User::where('role', 'developer')->where('is_active', true)->count() <= 1) {
             return response()->json([
                 'message' => 'Developer terakhir tidak dapat dihapus.',
             ], 422);
@@ -155,10 +279,26 @@ class UserController extends Controller
             ], 422);
         }
 
+        $snapshot = ['name' => $user->name, 'email' => $user->email, 'role' => $user->role];
+        $this->jwt->revokeAllSessions($user, 'akun_dihapus', true);
         $user->delete();
+
+        ActivityLogger::catat('hapus_user', 'Admin menghapus user: '.$snapshot['email'], $user, $snapshot, [], 'berhasil', $request->user(), $request);
 
         return response()->json([
             'message' => 'User berhasil dihapus.',
         ]);
+    }
+
+    private function kirimNotifikasi(User $user, string $judul, string $pesan): void
+    {
+        try {
+            $user->notify(new AccountSecurityNotification($judul, $pesan, [
+                'Waktu: '.now()->format('d M Y H:i:s'),
+                'Oleh: '.(request()->user()?->name ?? 'Admin'),
+            ]));
+        } catch (\Throwable) {
+            // Kegagalan email tidak boleh menggagalkan perubahan data.
+        }
     }
 }

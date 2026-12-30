@@ -73,6 +73,8 @@
             </table>
         </div>
     </div>
+
+    @include('panel.partials.pagination', ['paginator' => $categories])
 @endsection
 
 @push('scripts')

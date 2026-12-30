@@ -16,7 +16,7 @@
             </a>
         </div>
 
-        <form id="item-form" class="space-y-4">
+        <form id="item-form" enctype="multipart/form-data" class="space-y-4">
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label for="kode_barang" class="block text-sm font-semibold text-[#141816]">Kode Barang</label>
@@ -47,6 +47,28 @@
                     value="{{ $item?->nama_barang }}" placeholder="Contoh: Speaker Aktif 15 Inci"
                     class="mt-1.5 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-[#141816] placeholder:text-slate-400 transition focus:border-[#0B5D2E] focus:outline-none focus:ring-4 focus:ring-[#0B5D2E]/15">
                 <p data-error-for="nama_barang" class="mt-1.5 hidden text-xs font-medium text-red-600"></p>
+            </div>
+
+            <div>
+                <label for="gambar" class="block text-sm font-semibold text-[#141816]">Gambar Barang</label>
+                <p class="mt-0.5 text-xs text-slate-500">Format JPG, JPEG, PNG, atau WEBP. Ukuran maksimal 2 MB.</p>
+                <div class="mt-2 flex flex-wrap items-center gap-4">
+                    <div class="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-[#EAF6EC] via-[#F4FAF0] to-[#FDFBE7]">
+                        @if (! empty($item?->gambar))
+                            <img id="gambar-preview" src="{{ asset('uploads/' . $item->gambar) }}" alt="{{ $item->nama_barang }}"
+                                class="h-full w-full object-cover">
+                        @else
+                            <img id="gambar-preview" src="" alt="Pratinjau gambar" class="hidden h-full w-full object-cover">
+                            <span id="gambar-placeholder" class="text-[10px] font-semibold text-slate-400">Belum ada gambar</span>
+                        @endif
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <input id="gambar" name="gambar" data-field="gambar" type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            class="block w-full cursor-pointer rounded-2xl border border-slate-200 bg-white text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-l-2xl file:border-0 file:bg-[#F1F8F2] file:px-4 file:py-3 file:text-xs file:font-semibold file:text-[#0B5D2E] hover:file:bg-[#DDF08A]/60">
+                        <p data-error-for="gambar" class="mt-1.5 hidden text-xs font-medium text-red-600"></p>
+                    </div>
+                </div>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-3">
@@ -108,6 +130,16 @@
 
 @push('scripts')
     <script>
+        document.getElementById('gambar')?.addEventListener('change', function () {
+            const file = this.files[0];
+            const preview = document.getElementById('gambar-preview');
+            const placeholder = document.getElementById('gambar-placeholder');
+            if (!file || !preview) return;
+            preview.src = URL.createObjectURL(file);
+            preview.classList.remove('hidden');
+            placeholder?.classList.add('hidden');
+        });
+
         document.getElementById('item-form')?.addEventListener('submit', async function (e) {
             e.preventDefault();
             const submitBtn = document.getElementById('submit-btn');
@@ -117,19 +149,24 @@
             submitBtn.disabled = true;
             submitBtn.textContent = 'Menyimpan...';
 
-            const payload = {
-                category_id: Number(this.category_id.value),
-                kode_barang: this.kode_barang.value.trim(),
-                nama_barang: this.nama_barang.value.trim(),
-                stok_total: Number(this.stok_total.value),
-                stok_tersedia: Number(this.stok_tersedia.value),
-                kondisi: this.kondisi.value,
-                lokasi_penyimpanan: this.lokasi_penyimpanan.value.trim() || null,
-                deskripsi: this.deskripsi.value.trim() || null,
-            };
+            const payload = new FormData();
+            payload.append('category_id', this.category_id.value);
+            payload.append('kode_barang', this.kode_barang.value.trim());
+            payload.append('nama_barang', this.nama_barang.value.trim());
+            payload.append('stok_total', this.stok_total.value);
+            payload.append('stok_tersedia', this.stok_tersedia.value);
+            payload.append('kondisi', this.kondisi.value);
+            payload.append('lokasi_penyimpanan', this.lokasi_penyimpanan.value.trim());
+            payload.append('deskripsi', this.deskripsi.value.trim());
+            if (this.gambar.files[0]) {
+                payload.append('gambar', this.gambar.files[0]);
+            }
+            if (@json($isEdit)) {
+                payload.append('_method', 'PUT');
+            }
 
             const url = @json($isEdit ? route('admin.barang.update', $item->id) : route('admin.barang.store'));
-            const method = @json($isEdit ? 'PUT' : 'POST');
+            const method = 'POST';
 
             const { ok, status, data } = await window.panelApi.request(url, method, payload);
 

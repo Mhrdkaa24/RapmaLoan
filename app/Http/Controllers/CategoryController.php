@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Support\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -33,6 +34,7 @@ class CategoryController extends Controller
     public function store(Request $request): JsonResponse
     {
         $category = Category::create($this->validatedCategory($request));
+        ActivityLogger::catat('tambah_kategori', 'Menambahkan kategori: '.$category->nama_kategori, $category, [], $category->only(['nama_kategori', 'deskripsi']), 'berhasil', $request->user(), $request);
 
         return response()->json([
             'message' => 'Kategori berhasil ditambahkan.',
@@ -55,7 +57,9 @@ class CategoryController extends Controller
      */
     public function update(Request $request, Category $category): JsonResponse
     {
+        $oldValues = $category->only(['nama_kategori', 'deskripsi']);
         $category->update($this->validatedCategory($request, $category));
+        ActivityLogger::catat('ubah_kategori', 'Memperbarui kategori: '.$category->nama_kategori, $category, $oldValues, $category->fresh()->only(['nama_kategori', 'deskripsi']), 'berhasil', $request->user(), $request);
 
         return response()->json([
             'message' => 'Kategori berhasil diperbarui.',
@@ -66,7 +70,7 @@ class CategoryController extends Controller
     /**
      * Menghapus kategori bila belum dipakai barang.
      */
-    public function destroy(Category $category): JsonResponse
+    public function destroy(Request $request, Category $category): JsonResponse
     {
         if ($category->items()->exists()) {
             return response()->json([
@@ -74,7 +78,9 @@ class CategoryController extends Controller
             ], 422);
         }
 
+        $snapshot = $category->only(['nama_kategori', 'deskripsi']);
         $category->delete();
+        ActivityLogger::catat('hapus_kategori', 'Menghapus kategori: '.($snapshot['nama_kategori'] ?? '-'), $category, $snapshot, [], 'berhasil', $request->user(), $request);
 
         return response()->json([
             'message' => 'Kategori berhasil dihapus.',

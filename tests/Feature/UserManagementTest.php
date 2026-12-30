@@ -83,7 +83,7 @@ class UserManagementTest extends TestCase
             'name' => 'Petugas Baru',
             'email' => 'petugas@example.com',
             'no_hp' => '081234567890',
-            'password' => 'rahasia123',
+            'password' => 'RahasiaKuat!234',
             'role' => 'admin',
         ]);
 
@@ -94,13 +94,13 @@ class UserManagementTest extends TestCase
             ->assertJsonMissingPath('data.password');
 
         $user = User::where('email', 'petugas@example.com')->firstOrFail();
-        $this->assertTrue(Hash::check('rahasia123', $user->password));
+        $this->assertTrue(Hash::check('RahasiaKuat!234', $user->password));
 
         // Email duplikat.
         $this->withToken($token)->postJson('/admin/user', [
             'name' => 'Duplikat',
             'email' => 'petugas@example.com',
-            'password' => 'rahasia123',
+            'password' => 'RahasiaKuat!234',
         ])->assertUnprocessable()->assertJsonValidationErrors('email');
 
         // Password terlalu pendek.
@@ -126,7 +126,7 @@ class UserManagementTest extends TestCase
             'email' => 'baru@example.com',
             'no_hp' => '089999999999',
             'role' => 'admin',
-            'password' => 'passwordbaru123',
+            'password' => 'PasswordBaru!234',
         ])->assertOk()
             ->assertJsonPath('message', 'User berhasil diperbarui.')
             ->assertJsonPath('data.name', 'Nama Baru')
@@ -136,7 +136,7 @@ class UserManagementTest extends TestCase
         $target->refresh();
         $this->assertSame('Nama Baru', $target->name);
         $this->assertSame('admin', $target->role);
-        $this->assertTrue(Hash::check('passwordbaru123', $target->password));
+        $this->assertTrue(Hash::check('PasswordBaru!234', $target->password));
     }
 
     public function test_admin_tidak_dapat_mengubah_role_sendiri_atau_menurunkan_developer_terakhir(): void
@@ -247,8 +247,8 @@ class UserManagementTest extends TestCase
         // Password lama salah.
         $this->withToken($token)->patchJson('/profil', [
             'password_lama' => 'salah',
-            'password' => 'passwordbaru123',
-            'password_confirmation' => 'passwordbaru123',
+            'password' => 'PasswordBaru!234',
+            'password_confirmation' => 'PasswordBaru!234',
         ])->assertUnprocessable()->assertJsonValidationErrors('password_lama');
 
         $this->assertTrue(Hash::check('passwordlama', $user->fresh()->password));
@@ -256,10 +256,10 @@ class UserManagementTest extends TestCase
         // Password lama benar.
         $this->withToken($token)->patchJson('/profil', [
             'password_lama' => 'passwordlama',
-            'password' => 'passwordbaru123',
-            'password_confirmation' => 'passwordbaru123',
+            'password' => 'PasswordBaru!234',
+            'password_confirmation' => 'PasswordBaru!234',
         ])->assertOk();
 
-        $this->assertTrue(Hash::check('passwordbaru123', $user->fresh()->password));
+        $this->assertTrue(Hash::check('PasswordBaru!234', $user->fresh()->password));
     }
 }

@@ -20,8 +20,8 @@
                 <div>
                     <label for="password" class="block text-sm font-semibold text-[#141816]">Password baru</label>
                     <div class="relative mt-1.5">
-                        <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password"
-                            placeholder="Minimal 8 karakter"
+                        <input id="password" name="password" type="password" required minlength="10" autocomplete="new-password"
+                            placeholder="Minimal 10 karakter, huruf besar-kecil, angka, simbol"
                             class="w-full rounded-2xl border {{ $errors->has('password') ? 'border-red-500 bg-red-50/40 focus:border-red-600 focus:ring-red-200' : 'border-slate-200 bg-white focus:border-[#0B5D2E] focus:ring-[#0B5D2E]/15' }} py-3 pl-4 pr-24 text-sm text-[#141816] placeholder:text-slate-400 transition focus:outline-none focus:ring-4">
                         <button type="button" data-toggle-password="password" aria-pressed="false"
                             class="absolute inset-y-0 right-0 cursor-pointer px-4 text-xs font-semibold text-slate-600 hover:text-[#141816]">
@@ -36,7 +36,7 @@
                 <div>
                     <label for="password_confirmation" class="block text-sm font-semibold text-[#141816]">Konfirmasi password baru</label>
                     <div class="relative mt-1.5">
-                        <input id="password_confirmation" name="password_confirmation" type="password" required minlength="8"
+                        <input id="password_confirmation" name="password_confirmation" type="password" required minlength="10"
                             autocomplete="new-password" placeholder="Ulangi password baru"
                             class="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-4 pr-24 text-sm text-[#141816] placeholder:text-slate-400 transition focus:border-[#0B5D2E] focus:outline-none focus:ring-4 focus:ring-[#0B5D2E]/15">
                         <button type="button" data-toggle-password="password_confirmation" aria-pressed="false"

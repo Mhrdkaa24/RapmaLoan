@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AuthSession;
 use App\Models\User;
 use App\Services\JwtService;
 use App\Support\JwtCookie;
@@ -34,6 +35,7 @@ class JwtWebMiddleware
                 $claims = $this->jwt->decodeToken($token, 'access');
                 $user = User::find($claims->sub);
             } catch (RuntimeException) {
+                $claims = null;
                 $user = null;
             }
         }
@@ -45,11 +47,11 @@ class JwtWebMiddleware
                 try {
                     $refreshClaims = $this->jwt->decodeToken($refresh, 'refresh');
                     $refreshUser = User::find($refreshClaims->sub);
+                    $session = isset($refreshClaims->sid) ? AuthSession::find($refreshClaims->sid) : null;
 
-                    if ($refreshUser) {
-                        // Rotasi refresh token: token lama langsung tidak berlaku.
-                        $this->jwt->blacklistToken($refreshClaims);
-                        $newTokens = $this->jwt->issueTokenPair($refreshUser);
+                    if ($refreshUser && $session) {
+                        // Rotasi refresh token pada sesi yang sama.
+                        $newTokens = $this->jwt->rotateSession($session, $refreshUser, $request, (bool) $session->remember);
                         $user = $refreshUser;
                     }
                 } catch (RuntimeException) {
@@ -65,6 +67,10 @@ class JwtWebMiddleware
 
             if ($claims) {
                 $request->attributes->set('jwt_claims', $claims);
+
+                if (isset($claims->sid)) {
+                    $this->jwt->touchSession((string) $claims->sid);
+                }
             }
         }
 

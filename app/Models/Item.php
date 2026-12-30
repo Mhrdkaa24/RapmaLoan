@@ -12,6 +12,7 @@ class Item extends Model
         'category_id',
         'kode_barang',
         'nama_barang',
+        'gambar',
         'ikon',
         'deskripsi',
         'stok_total',

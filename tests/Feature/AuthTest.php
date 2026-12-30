@@ -41,12 +41,12 @@ class AuthTest extends TestCase
             'name' => 'Budi Santoso',
             'email' => 'budi@example.com',
             'no_hp' => '081234567890',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'PasswordKuat!234',
+            'password_confirmation' => 'PasswordKuat!234',
             'lanjut' => $item->id,
         ]);
 
-        $response->assertRedirect(route('pinjam', $item->id))
+        $response->assertRedirect(route('verification.notice'))
             ->assertCookie('access_token')
             ->assertCookie('refresh_token');
 
@@ -62,12 +62,23 @@ class AuthTest extends TestCase
         $this->assertSame('peminjam', $claims->role);
         app(JwtService::class)->decodeToken($refresh, 'refresh');
 
+        // Email belum terverifikasi: halaman peminjaman diarahkan ke verifikasi.
+        $this->withCookie('access_token', $access)
+            ->withCookie('refresh_token', $refresh)
+            ->get(route('pinjam', $item->id))
+            ->assertRedirect(route('verification.notice'));
+
+        User::where('email', 'budi@example.com')->firstOrFail()->markEmailAsVerified();
+
         $this->withCookie('access_token', $access)
             ->withCookie('refresh_token', $refresh)
             ->get(route('pinjam', $item->id))
             ->assertOk()
             ->assertSee('Hai, Budi Santoso')
             ->assertSee('Speaker');
+
+        $this->assertDatabaseHas('activity_logs', ['aksi' => 'daftar_akun']);
+        $this->assertDatabaseHas('auth_sessions', ['user_id' => User::where('email', 'budi@example.com')->value('id')]);
     }
 
     public function test_peminjam_dapat_masuk_dan_keluar_dengan_jwt(): void

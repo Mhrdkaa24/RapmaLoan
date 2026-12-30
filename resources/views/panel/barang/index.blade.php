@@ -42,7 +42,7 @@
                                 <div class="flex items-center gap-3">
                                     <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#EAF6EC] via-[#F4FAF0] to-[#FDFBE7]">
                                         @if (! empty($item->gambar))
-                                            <img src="{{ asset('storage/' . $item->gambar) }}" alt="{{ $item->nama_barang }}"
+                                            <img src="{{ asset('uploads/' . $item->gambar) }}" alt="{{ $item->nama_barang }}"
                                                 loading="lazy" decoding="async" class="h-full w-full object-cover">
                                         @else
                                             <svg class="h-5 w-5 text-[#0B5D2E]/80" viewBox="0 0 24 24" fill="none"
@@ -101,6 +101,8 @@
             </table>
         </div>
     </div>
+
+    @include('panel.partials.pagination', ['paginator' => $items])
 @endsection
 
 @push('scripts')

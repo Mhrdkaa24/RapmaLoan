@@ -21,8 +21,12 @@
             'disetujui' => ['Disetujui', 'bg-[#DDF08A] text-[#141816]'],
             'selesai' => ['Selesai', 'bg-[#0B5D2E]/10 text-[#0B5D2E]'],
             'ditolak' => ['Ditolak', 'bg-red-100 text-red-800'],
+            'dibatalkan' => ['Dibatalkan', 'bg-slate-200 text-slate-700'],
             default => ['Menunggu', 'bg-[#FACC15]/30 text-[#141816]'],
         };
+    } elseif ($type === 'overdue') {
+        $label = 'Terlambat '.((int) $value).' hari';
+        $style = 'bg-red-100 text-red-800';
     } else {
         $label = (string) $value;
         $style = 'bg-slate-100 text-slate-800';

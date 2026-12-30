@@ -3,8 +3,10 @@
 @section('content')
     <div class="space-y-6">
         <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
-            <a href="{{ route('beranda') }}" class="hover:text-[#0B5D2E]">Beranda</a>
-            <span aria-hidden="true">/</span>
+            @unless (auth()->user()?->isAdmin())
+                <a href="{{ route('beranda') }}" class="hover:text-[#0B5D2E]">Beranda</a>
+                <span aria-hidden="true">/</span>
+            @endunless
             <a href="{{ route('katalog') }}" class="hover:text-[#0B5D2E]">Katalog</a>
             <span aria-hidden="true">/</span>
             <span class="truncate font-semibold text-[#141816]">{{ $a->nama_barang }}</span>
@@ -13,7 +15,7 @@
         <div class="grid items-start gap-6 md:grid-cols-2">
             <div class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-[#EAF6EC] via-[#F4FAF0] to-[#FDFBE7] shadow-sm">
                 @if (! empty($a->gambar))
-                    <img src="{{ asset('storage/' . $a->gambar) }}" alt="{{ $a->nama_barang }}"
+                    <img src="{{ asset('uploads/' . $a->gambar) }}" alt="{{ $a->nama_barang }}"
                         decoding="async" class="h-full w-full object-cover">
                 @else
                     <svg class="h-24 w-24 text-[#0B5D2E]/80" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -66,7 +68,11 @@
                 </dl>
 
                 <div class="flex flex-wrap items-center gap-3 pt-1">
-                    @if ($a->stok_tersedia > 0)
+                    @if (auth()->user()?->isAdmin())
+                        <x-button :href="route('panel.peminjaman.index')" variant="brand" size="lg" class="w-full sm:w-auto">
+                            Kelola di Panel Admin
+                        </x-button>
+                    @elseif ($a->stok_tersedia > 0)
                         <x-button :href="route('pinjam', $a->id)" variant="brand" size="lg" class="w-full sm:w-auto">
                             Ajukan pinjam
                         </x-button>

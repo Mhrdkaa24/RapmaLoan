@@ -39,6 +39,7 @@ class UserSeeder extends Seeder
                 $user + [
                     'password' => 'password',
                     'email_verified_at' => now(),
+                    'must_change_password' => true,
                 ]
             );
         }

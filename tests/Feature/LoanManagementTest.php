@@ -57,6 +57,22 @@ class LoanManagementTest extends TestCase
         $this->get(route('detail', $itemLain->id))->assertOk()->assertSee('Proyektor')->assertSee('RAPMA-002');
     }
 
+    public function test_admin_dan_developer_tidak_dapat_mengajukan_peminjaman(): void
+    {
+        $item = $this->buatBarang(5);
+
+        foreach (['admin', 'developer'] as $role) {
+            $user = User::factory()->create(['role' => $role]);
+            $token = $this->tokenFor($user);
+
+            $this->withToken($token)->get(route('pinjam', $item->id))->assertForbidden();
+            $this->withToken($token)->post(route('pinjam.kirim', $item->id), $this->dataPinjam())->assertForbidden();
+        }
+
+        $this->assertSame(0, loan::count());
+        $this->assertSame(5, $item->fresh()->stok_tersedia);
+    }
+
     public function test_tamu_harus_login_sebelum_mengisi_form_pinjam(): void
     {
         $item = $this->buatBarang();
@@ -260,5 +276,173 @@ class LoanManagementTest extends TestCase
         $this->assertDatabaseMissing('loans', ['id' => $loan->id]);
         $this->assertDatabaseCount('loan_details', 0);
         $this->assertSame(5, $item->fresh()->stok_tersedia);
+    }
+
+    public function test_peminjam_dapat_melihat_detail_dan_membatalkan_pengajuan_pending(): void
+    {
+        $item = $this->buatBarang(5);
+        $peminjam = User::factory()->create(['role' => 'peminjam']);
+        $token = $this->tokenFor($peminjam);
+
+        $this->withToken($token)->post(route('pinjam.kirim', $item->id), $this->dataPinjam(2));
+        $loan = loan::firstOrFail();
+        $this->assertSame(3, $item->fresh()->stok_tersedia);
+
+        $this->withToken($token)->get(route('profil.peminjaman.show', $loan->id))
+            ->assertOk()
+            ->assertSee('Detail Peminjaman')
+            ->assertSee('Acara kampus')
+            ->assertSee('Batalkan Pengajuan');
+
+        $this->withToken($token)->post(route('profil.peminjaman.cancel', $loan->id))
+            ->assertRedirect(route('profil.peminjaman.show', $loan->id))
+            ->assertSessionHas('status', 'Pengajuan peminjaman berhasil dibatalkan.');
+
+        $loan->refresh();
+        $this->assertSame('dibatalkan', $loan->status);
+        $this->assertNotNull($loan->dibatalkan_pada);
+        $this->assertSame(5, $item->fresh()->stok_tersedia);
+        $this->assertDatabaseHas('loan_status_histories', [
+            'loan_id' => $loan->id,
+            'status_dari' => 'pending',
+            'status_ke' => 'dibatalkan',
+            'user_id' => $peminjam->id,
+            'catatan' => 'Dibatalkan oleh peminjam.',
+        ]);
+
+        // Pengajuan yang sudah dibatalkan tidak dapat dibatalkan lagi.
+        $this->from(route('profil.peminjaman.show', $loan->id))
+            ->withToken($token)
+            ->post(route('profil.peminjaman.cancel', $loan->id))
+            ->assertSessionHasErrors('status');
+    }
+
+    public function test_peminjam_tidak_dapat_membatalkan_pengajuan_yang_sudah_disetujui_atau_milik_orang_lain(): void
+    {
+        $item = $this->buatBarang(5);
+        $peminjam = User::factory()->create(['role' => 'peminjam']);
+        $lain = User::factory()->create(['role' => 'peminjam']);
+        $token = $this->tokenFor($peminjam);
+        $tokenLain = $this->tokenFor($lain);
+
+        $this->withToken($token)->post(route('pinjam.kirim', $item->id), $this->dataPinjam(2));
+        $loan = loan::firstOrFail();
+
+        // User lain tidak boleh melihat atau membatalkan.
+        $this->withToken($tokenLain)->get(route('profil.peminjaman.show', $loan->id))->assertForbidden();
+        $this->withToken($tokenLain)->post(route('profil.peminjaman.cancel', $loan->id))->assertForbidden();
+
+        $loan->update(['status' => 'disetujui']);
+
+        $this->from(route('profil.peminjaman.show', $loan->id))
+            ->withToken($token)
+            ->post(route('profil.peminjaman.cancel', $loan->id))
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame('disetujui', $loan->fresh()->status);
+        $this->assertSame(3, $item->fresh()->stok_tersedia);
+    }
+
+    public function test_admin_dapat_mengisi_kondisi_kembali_dan_catatan_detail(): void
+    {
+        $item = $this->buatBarang(5);
+        $peminjam = User::factory()->create(['role' => 'peminjam']);
+        $this->withToken($this->tokenFor($peminjam))
+            ->post(route('pinjam.kirim', $item->id), $this->dataPinjam(2));
+        $loan = loan::with('details')->firstOrFail();
+        $detail = $loan->details->first();
+
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->withToken($this->tokenFor($admin))
+            ->putJson("/admin/peminjaman/{$loan->id}", [
+                'status' => 'selesai',
+                'details' => [
+                    [
+                        'id' => $detail->id,
+                        'kondisi_kembali' => 'rusak_ringan',
+                        'catatan' => 'Ada lecet di bodi speaker.',
+                    ],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'selesai')
+            ->assertJsonPath('data.details.0.kondisi_kembali', 'rusak_ringan')
+            ->assertJsonPath('data.details.0.catatan', 'Ada lecet di bodi speaker.');
+
+        $this->assertDatabaseHas('loan_details', [
+            'id' => $detail->id,
+            'kondisi_kembali' => 'rusak_ringan',
+            'catatan' => 'Ada lecet di bodi speaker.',
+        ]);
+
+        // Detail milik peminjaman lain ditolak.
+        $this->withToken($this->tokenFor($admin))
+            ->putJson("/admin/peminjaman/{$loan->id}", [
+                'details' => [
+                    ['id' => 999999, 'kondisi_kembali' => 'baik'],
+                ],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('details');
+    }
+
+    public function test_peminjaman_terlambat_ditandai_dapat_difilter_dan_diekspor_csv(): void
+    {
+        $item = $this->buatBarang(10);
+        $terlambat = User::factory()->create(['role' => 'peminjam', 'name' => 'User Terlambat']);
+        $tepat = User::factory()->create(['role' => 'peminjam', 'name' => 'User Tepat']);
+
+        $loanTerlambat = loan::create([
+            'user_id' => $terlambat->id,
+            'tanggal_pinjam' => now()->subDays(5),
+            'tanggal_kembali_rencana' => now()->subDays(2),
+            'status' => 'disetujui',
+            'keperluan' => 'Keperluan terlambat',
+        ]);
+        $loanTerlambat->details()->create([
+            'item_id' => $item->id,
+            'jumlah_pinjam' => 1,
+            'kondisi_awal' => 'baik',
+        ]);
+
+        $loanTepat = loan::create([
+            'user_id' => $tepat->id,
+            'tanggal_pinjam' => now(),
+            'tanggal_kembali_rencana' => now()->addDays(3),
+            'status' => 'disetujui',
+            'keperluan' => 'Keperluan tepat waktu',
+        ]);
+        $loanTepat->details()->create([
+            'item_id' => $item->id,
+            'jumlah_pinjam' => 1,
+            'kondisi_awal' => 'baik',
+        ]);
+
+        $this->assertTrue($loanTerlambat->fresh()->isOverdue());
+        $this->assertSame(2, $loanTerlambat->fresh()->overdueDays());
+        $this->assertFalse($loanTepat->fresh()->isOverdue());
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $token = $this->tokenFor($admin);
+
+        $this->withToken($token)->get(route('panel.peminjaman.index', ['terlambat' => 1]))
+            ->assertOk()
+            ->assertSee('User Terlambat')
+            ->assertDontSee('User Tepat');
+
+        $this->withToken($token)->get(route('panel.peminjaman.index', ['dari' => now()->subDay()->toDateString()]))
+            ->assertOk()
+            ->assertSee('User Tepat')
+            ->assertDontSee('User Terlambat');
+
+        $response = $this->withToken($token)
+            ->get(route('panel.peminjaman.export', ['terlambat' => 1]));
+
+        $response->assertOk();
+        $csv = $response->streamedContent();
+        $this->assertStringContainsString('User Terlambat', $csv);
+        $this->assertStringNotContainsString('User Tepat', $csv);
+        $this->assertStringContainsString('Keperluan terlambat', $csv);
     }
 }

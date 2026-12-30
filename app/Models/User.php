@@ -2,18 +2,29 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Notifications\ResetPasswordNotification;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /**
+     * Nilai default atribut keamanan agar konsisten dengan default kolom database.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'auth_version' => 1,
+        'is_active' => true,
+        'must_change_password' => false,
+    ];
 
     /**
      * The attributes that are mass assignable.
@@ -36,6 +47,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'auth_version',
     ];
 
     /**
@@ -48,6 +60,12 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'auth_version' => 'integer',
+            'is_active' => 'boolean',
+            'deactivated_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'must_change_password' => 'boolean',
+            'password_changed_at' => 'datetime',
         ];
     }
 
@@ -56,12 +74,32 @@ class User extends Authenticatable
         return $this->hasMany(loan::class);
     }
 
+    public function authSessions(): HasMany
+    {
+        return $this->hasMany(AuthSession::class);
+    }
+
+    public function activityLogs(): HasMany
+    {
+        return $this->hasMany(ActivityLog::class);
+    }
+
     /**
      * Memeriksa apakah user memiliki hak akses admin atau developer.
      */
     public function isAdmin(): bool
     {
         return in_array($this->role, ['admin', 'developer'], true);
+    }
+
+    public function isActive(): bool
+    {
+        return (bool) $this->is_active;
+    }
+
+    public function hasVerifiedEmail(): bool
+    {
+        return $this->email_verified_at !== null;
     }
 
     /**

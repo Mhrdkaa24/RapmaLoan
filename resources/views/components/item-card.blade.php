@@ -4,7 +4,7 @@
     class="group flex flex-col overflow-hidden rounded-[22px] border border-slate-200/80 bg-white p-3.5 shadow-sm transition hover:-translate-y-0.5 hover:border-[#0B5D2E]/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5D2E]">
     <div class="relative mb-3.5 flex h-32 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#EAF6EC] via-[#F4FAF0] to-[#FDFBE7]">
         @if (! empty($item->gambar))
-            <img src="{{ asset('storage/' . $item->gambar) }}" alt="{{ $item->nama_barang }}"
+            <img src="{{ asset('uploads/' . $item->gambar) }}" alt="{{ $item->nama_barang }}"
                 loading="lazy" decoding="async"
                 class="h-full w-full object-cover transition duration-300 group-hover:scale-105">
         @else

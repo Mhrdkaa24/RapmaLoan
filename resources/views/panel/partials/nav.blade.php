@@ -17,22 +17,38 @@
     </div>
 
     <div class="flex flex-wrap gap-2 border-b border-slate-200/80 pb-4 text-sm">
+        <a href="{{ route('panel.index') }}"
+            class="rounded-full px-4 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5D2E] {{ request()->routeIs('panel.index') ? 'bg-[#141816] text-white shadow-sm' : 'border border-slate-200 bg-white text-[#141816] hover:border-[#0B5D2E] hover:bg-[#F1F8F2]' }}">
+            Dashboard
+        </a>
         <a href="{{ route('panel.barang.index') }}"
             class="rounded-full px-4 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5D2E] {{ request()->routeIs('panel.barang.*') ? 'bg-[#141816] text-white shadow-sm' : 'border border-slate-200 bg-white text-[#141816] hover:border-[#0B5D2E] hover:bg-[#F1F8F2]' }}">
             Barang
+        </a>
+        <a href="{{ route('panel.stok.index') }}"
+            class="rounded-full px-4 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5D2E] {{ request()->routeIs('panel.stok.*') ? 'bg-[#141816] text-white shadow-sm' : 'border border-slate-200 bg-white text-[#141816] hover:border-[#0B5D2E] hover:bg-[#F1F8F2]' }}">
+            Riwayat Stok
         </a>
         <a href="{{ route('panel.kategori.index') }}"
             class="rounded-full px-4 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5D2E] {{ request()->routeIs('panel.kategori.*') ? 'bg-[#141816] text-white shadow-sm' : 'border border-slate-200 bg-white text-[#141816] hover:border-[#0B5D2E] hover:bg-[#F1F8F2]' }}">
             Kategori
         </a>
-        <span class="cursor-not-allowed rounded-full border border-slate-200/70 bg-slate-100 px-4 py-2 text-xs font-medium text-slate-400"
-            title="Belum tersedia">
-            Peminjaman (Segera)
-        </span>
-        <span class="cursor-not-allowed rounded-full border border-slate-200/70 bg-slate-100 px-4 py-2 text-xs font-medium text-slate-400"
-            title="Belum tersedia">
-            User (Segera)
-        </span>
+        <a href="{{ route('panel.peminjaman.index') }}"
+            class="rounded-full px-4 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5D2E] {{ request()->routeIs('panel.peminjaman.*') ? 'bg-[#141816] text-white shadow-sm' : 'border border-slate-200 bg-white text-[#141816] hover:border-[#0B5D2E] hover:bg-[#F1F8F2]' }}">
+            Peminjaman
+        </a>
+        <a href="{{ route('panel.user.index') }}"
+            class="rounded-full px-4 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5D2E] {{ request()->routeIs('panel.user.*') ? 'bg-[#141816] text-white shadow-sm' : 'border border-slate-200 bg-white text-[#141816] hover:border-[#0B5D2E] hover:bg-[#F1F8F2]' }}">
+            User
+        </a>
+        <a href="{{ route('panel.log.index') }}"
+            class="rounded-full px-4 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5D2E] {{ request()->routeIs('panel.log.*') ? 'bg-[#141816] text-white shadow-sm' : 'border border-slate-200 bg-white text-[#141816] hover:border-[#0B5D2E] hover:bg-[#F1F8F2]' }}">
+            Log Aktivitas
+        </a>
+        <a href="{{ route('panel.akun.show') }}"
+            class="rounded-full px-4 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5D2E] {{ request()->routeIs('panel.akun.*') ? 'bg-[#141816] text-white shadow-sm' : 'border border-slate-200 bg-white text-[#141816] hover:border-[#0B5D2E] hover:bg-[#F1F8F2]' }}">
+            Akun Saya
+        </a>
     </div>
 
     <div id="panel-feedback" role="status" class="hidden rounded-2xl border px-4 py-3 text-sm font-medium"></div>
@@ -87,7 +103,9 @@
                         },
                         credentials: 'same-origin',
                     };
-                    if (payload !== null) {
+                    if (payload instanceof FormData) {
+                        options.body = payload;
+                    } else if (payload !== null) {
                         options.headers['Content-Type'] = 'application/json';
                         options.body = JSON.stringify(payload);
                     }

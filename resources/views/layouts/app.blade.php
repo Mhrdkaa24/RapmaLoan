@@ -9,7 +9,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @else
+        {{-- Fallback pengembangan bila aset Vite belum dibuild (npm install && npm run build). --}}
+        <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    @endif
     <style>
         body { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; }
     </style>
@@ -45,6 +50,20 @@
             </div>
         @endif
 
+        @auth
+            @if (! auth()->user()->hasVerifiedEmail() && ! request()->routeIs('verification.*'))
+                <div role="alert" class="mb-5 flex flex-col justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center">
+                    <p>Email Anda <strong>belum terverifikasi</strong>. Verifikasi diperlukan untuk mengajukan peminjaman.</p>
+                    <a href="{{ route('verification.notice') }}" class="w-fit shrink-0 rounded-full bg-amber-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800">Verifikasi Email</a>
+                </div>
+            @endif
+            @if (auth()->user()->must_change_password && ! request()->routeIs('password.force*'))
+                <div role="alert" class="mb-5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    Anda wajib mengganti password awal. <a href="{{ route('password.force') }}" class="font-semibold underline">Ganti password sekarang</a>.
+                </div>
+            @endif
+        @endauth
+
         @yield('content')
     </main>
 
@@ -56,10 +75,16 @@
                 <span>&copy; {{ date('Y') }} Rapma FM &mdash; Peminjaman Alat</span>
             </div>
             <div class="flex items-center gap-5 font-medium">
-                <a href="{{ route('beranda') }}" class="hover:text-[#0B5D2E]">Beranda</a>
+                @unless (auth()->check() && auth()->user()->isAdmin())
+                    <a href="{{ route('beranda') }}" class="hover:text-[#0B5D2E]">Beranda</a>
+                @endunless
                 <a href="{{ route('katalog') }}" class="hover:text-[#0B5D2E]">Katalog</a>
                 @auth
-                    <a href="{{ route('profil.show') }}" class="hover:text-[#0B5D2E]">Profil</a>
+                    @if (auth()->user()->isAdmin())
+                        <a href="{{ route('panel.akun.show') }}" class="hover:text-[#0B5D2E]">Akun Saya</a>
+                    @else
+                        <a href="{{ route('profil.show') }}" class="hover:text-[#0B5D2E]">Profil</a>
+                    @endif
                 @else
                     <a href="{{ route('masuk') }}" class="hover:text-[#0B5D2E]">Masuk</a>
                 @endauth

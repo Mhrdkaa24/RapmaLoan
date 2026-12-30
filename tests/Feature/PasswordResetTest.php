@@ -92,18 +92,18 @@ class PasswordResetTest extends TestCase
         $this->post('/reset-password', [
             'token' => $token,
             'email' => 'andi@example.com',
-            'password' => 'passwordbaru123',
-            'password_confirmation' => 'passwordbaru123',
+            'password' => 'PasswordBaru!234',
+            'password_confirmation' => 'PasswordBaru!234',
         ])->assertRedirect(route('masuk'))
             ->assertSessionHas('status', 'Password berhasil diubah. Silakan masuk dengan password baru.');
 
-        $this->assertTrue(Hash::check('passwordbaru123', $user->fresh()->password));
+        $this->assertTrue(Hash::check('PasswordBaru!234', $user->fresh()->password));
         $this->assertFalse(Hash::check('passwordlama', $user->fresh()->password));
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'andi@example.com']);
 
         $this->post('/masuk', [
             'email' => 'andi@example.com',
-            'password' => 'passwordbaru123',
+            'password' => 'PasswordBaru!234',
         ])->assertRedirect(route('katalog'))
             ->assertCookie('access_token')
             ->assertCookie('refresh_token');
@@ -121,8 +121,8 @@ class PasswordResetTest extends TestCase
             ->post('/reset-password', [
                 'token' => 'token-salah',
                 'email' => 'andi@example.com',
-                'password' => 'passwordbaru123',
-                'password_confirmation' => 'passwordbaru123',
+                'password' => 'PasswordBaru!234',
+                'password_confirmation' => 'PasswordBaru!234',
             ])->assertRedirect('/reset-password/token-salah')
             ->assertSessionHasErrors('email');
 
@@ -141,8 +141,8 @@ class PasswordResetTest extends TestCase
             ->post('/reset-password', [
                 'token' => $token,
                 'email' => 'andi@example.com',
-                'password' => 'passwordbaru123',
-                'password_confirmation' => 'berbeda123',
+                'password' => 'PasswordBaru!234',
+                'password_confirmation' => 'BerbedaKuat!234',
             ])->assertRedirect('/reset-password/'.$token)
             ->assertSessionHasErrors('password');
 
