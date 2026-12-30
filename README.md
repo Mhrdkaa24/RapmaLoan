@@ -319,7 +319,7 @@ Status yang digunakan: `pending`, `disetujui`, `selesai`, `ditolak`, `dibatalkan
 
 ## 11. Keamanan & Akun
 
-- **Verifikasi email**: pendaftaran mengirim link verifikasi; fitur peminjaman baru aktif setelah email terverifikasi (`/email/verifikasi`). Mengubah email akan mereset status verifikasi dan mengirim ulang link.
+- **Verifikasi email**: pendaftaran mengirim link verifikasi ke email pengguna (`/email/verifikasi`), tetapi verifikasi tidak menjadi syarat untuk mengajukan peminjaman. Mengubah email akan mereset status verifikasi dan mengirim ulang link.
 - **Kebijakan password**: minimal 10 karakter, mengandung huruf besar & kecil, angka, simbol, serta tidak memakai password umum. Berlaku saat daftar, reset password, ganti password, dan manajemen user.
 - **Rate limit & lockout**: route login/daftar/lupa/reset dibatasi throttle; 5 percobaan login gagal untuk kombinasi email + IP mengunci sementara selama 15 menit (dapat diatur lewat `RAPMA_LOGIN_MAX_ATTEMPTS` dan `RAPMA_LOGIN_LOCK_SECONDS`).
 - **Sesi & perangkat**: setiap login tercatat di tabel `auth_sessions`; pengguna dapat melihat dan mencabut sesi lain (`/keamanan/sesi`). Refresh token berotasi dan reuse terdeteksi akan mencabut sesi. Logout memasukkan token ke `revoked_tokens` (persisten) dan cache.
@@ -363,7 +363,7 @@ CI sederhana tersedia di `.github/workflows/tests.yml` untuk menjalankan tes oto
 app/
   Console/Commands/      ExpirePendingLoans, SendOverdueReminders
   Http/Controllers/      Auth, Profile, Item, Category, Loan, User, Notification, PasswordReset, EmailVerification, Session, ForcePassword
-  Http/Middleware/       JwtWeb*, SecurityHeaders, ForceHttps, EnsureEmailVerified, EnsurePasswordChanged
+  Http/Middleware/       JwtWeb*, SecurityHeaders, ForceHttps, EnsurePasswordChanged
   Models/                Item, Category, User, loan, loan_detail, LoanStatusHistory, AuthSession, ActivityLog, RevokedToken
   Notifications/         LoanStatusNotification, LoanOverdueNotification, AccountSecurityNotification
   Services/              JwtService, LoanService, LoginService, LoginThrottle

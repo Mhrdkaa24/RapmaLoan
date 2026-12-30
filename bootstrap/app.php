@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Middleware\EnsureEmailVerifiedMiddleware;
 use App\Http\Middleware\EnsurePasswordChangedMiddleware;
 use App\Http\Middleware\ForceHttpsMiddleware;
 use App\Http\Middleware\JwtWebAuthMiddleware;
@@ -28,7 +27,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'jwt.web.auth' => JwtWebAuthMiddleware::class,
             'jwt.web.role' => JwtWebRoleMiddleware::class,
             'jwt.web.password' => EnsurePasswordChangedMiddleware::class,
-            'jwt.web.verified' => EnsureEmailVerifiedMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

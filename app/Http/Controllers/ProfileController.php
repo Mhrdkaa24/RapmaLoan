@@ -218,7 +218,7 @@ class ProfileController extends Controller
             }
 
             $this->kirimNotifikasi($oldEmail, 'Email akun Rapma FM Anda telah diubah', 'Email akun Anda baru saja diubah. Jika ini bukan Anda, segera hubungi admin Rapma FM.', $request);
-            $this->kirimNotifikasi($user, 'Email akun Anda telah diubah', 'Email akun Rapma FM Anda berhasil diubah. Silakan verifikasi email baru Anda untuk kembali dapat meminjam.', $request);
+            $this->kirimNotifikasi($user, 'Email akun Anda telah diubah', 'Email akun Rapma FM Anda berhasil diubah. Silakan verifikasi email baru Anda untuk mengamankan akun.', $request);
         }
 
         if ($passwordChanged) {

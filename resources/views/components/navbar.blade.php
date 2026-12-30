@@ -1,4 +1,4 @@
-@php
+﻿@php
     $isAdmin = auth()->check() && auth()->user()->isAdmin();
     $brandUrl = $isAdmin ? route('panel.index') : route('beranda');
     $unreadCount = auth()->check() ? auth()->user()->unreadNotifications()->count() : 0;
@@ -8,7 +8,7 @@
     <nav aria-label="Navigasi utama" class="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-3.5">
         <a href="{{ $brandUrl }}"
             class="flex items-center gap-3 rounded-full pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5D2E]">
-            <img src="{{ asset('images/logo-rapma.webp') }}" width="40" height="40" alt="Logo Rapma FM"
+            <img src="{{ asset('images/logo-rapma.webp') . '?v=2' }}" width="40" height="40" alt="Logo Rapma FM"
                 decoding="async" fetchpriority="high" class="h-10 w-10 shrink-0 rounded-full object-cover shadow-xs">
             <div class="leading-tight">
                 <span class="block text-sm font-extrabold tracking-tight text-[#141816]">Rapma FM</span>
@@ -86,7 +86,7 @@
 
 <header class="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 py-3 backdrop-blur-md md:hidden">
     <a href="{{ $brandUrl }}" class="flex items-center gap-2.5">
-        <img src="{{ asset('images/logo-rapma.webp') }}" width="36" height="36" alt="Logo Rapma FM"
+        <img src="{{ asset('images/logo-rapma.webp') . '?v=2' }}" width="36" height="36" alt="Logo Rapma FM"
             decoding="async" fetchpriority="high" class="h-9 w-9 shrink-0 rounded-full object-cover">
         <div class="leading-tight">
             <span class="block text-sm font-extrabold text-[#141816]">Rapma FM</span>

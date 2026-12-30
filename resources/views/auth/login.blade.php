@@ -1,11 +1,11 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 @section('title', 'Masuk')
 @section('content')
     @php($lanjut = old('lanjut', request('lanjut')))
     <div class="mx-auto max-w-md py-4">
         <div class="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
             <div class="bg-[#0B5D2E] px-6 py-8 text-center text-white">
-                <img src="{{ asset('images/logo-rapma.webp') }}" width="64" height="64" alt="Logo Rapma FM"
+                <img src="{{ asset('images/logo-rapma.webp') . '?v=2' }}" width="64" height="64" alt="Logo Rapma FM"
                     decoding="async" fetchpriority="high" class="mx-auto h-16 w-16 rounded-full object-cover shadow-sm">
                 <h1 class="mt-4 text-2xl font-extrabold tracking-tight">Masuk</h1>
                 <p class="mt-1 text-sm text-emerald-50/90">Masuk untuk melanjutkan peminjaman alat Rapma FM.</p>

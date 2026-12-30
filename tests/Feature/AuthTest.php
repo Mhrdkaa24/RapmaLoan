@@ -46,7 +46,7 @@ class AuthTest extends TestCase
             'lanjut' => $item->id,
         ]);
 
-        $response->assertRedirect(route('verification.notice'))
+        $response->assertRedirect(route('pinjam', $item->id))
             ->assertCookie('access_token')
             ->assertCookie('refresh_token');
 
@@ -62,23 +62,43 @@ class AuthTest extends TestCase
         $this->assertSame('peminjam', $claims->role);
         app(JwtService::class)->decodeToken($refresh, 'refresh');
 
-        // Email belum terverifikasi: halaman peminjaman diarahkan ke verifikasi.
-        $this->withCookie('access_token', $access)
-            ->withCookie('refresh_token', $refresh)
-            ->get(route('pinjam', $item->id))
-            ->assertRedirect(route('verification.notice'));
-
-        User::where('email', 'budi@example.com')->firstOrFail()->markEmailAsVerified();
+        // Email belum terverifikasi tetap dapat mengakses dan mengajukan peminjaman.
+        $this->assertNull(User::where('email', 'budi@example.com')->value('email_verified_at'));
 
         $this->withCookie('access_token', $access)
             ->withCookie('refresh_token', $refresh)
             ->get(route('pinjam', $item->id))
             ->assertOk()
             ->assertSee('Hai, Budi Santoso')
-            ->assertSee('Speaker');
+            ->assertSee('Speaker')
+            ->assertDontSee('belum terverifikasi');
 
         $this->assertDatabaseHas('activity_logs', ['aksi' => 'daftar_akun']);
         $this->assertDatabaseHas('auth_sessions', ['user_id' => User::where('email', 'budi@example.com')->value('id')]);
+    }
+
+    public function test_peminjam_belum_verifikasi_tidak_mendapat_popup_peringatan_saat_login(): void
+    {
+        User::factory()->create([
+            'name' => 'Belum Verifikasi',
+            'email' => 'belum@example.com',
+            'password' => 'PasswordKuat!234',
+            'role' => 'peminjam',
+            'email_verified_at' => null,
+        ]);
+
+        $response = $this->post('/masuk', [
+            'email' => 'belum@example.com',
+            'password' => 'PasswordKuat!234',
+        ]);
+
+        $response->assertRedirect(route('katalog'));
+
+        $this->withCookie('access_token', $response->getCookie('access_token')->getValue())
+            ->withCookie('refresh_token', $response->getCookie('refresh_token')->getValue())
+            ->get(route('katalog'))
+            ->assertOk()
+            ->assertDontSee('belum terverifikasi');
     }
 
     public function test_peminjam_dapat_masuk_dan_keluar_dengan_jwt(): void

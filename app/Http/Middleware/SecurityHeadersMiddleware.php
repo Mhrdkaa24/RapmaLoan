@@ -31,7 +31,7 @@ class SecurityHeadersMiddleware
                 "object-src 'none'",
                 "base-uri 'self'",
                 "frame-ancestors 'none'",
-                "form-action 'self' https://wa.me",
+                "form-action 'self' https://wa.me https://api.whatsapp.com",
             ]),
         ];
 

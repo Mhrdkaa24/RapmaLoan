@@ -1,11 +1,13 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Sistem peminjaman alat Rapma FM UMS 107.5 FM — lihat katalog, cek ketersediaan, dan ajukan peminjaman dengan mudah.">
+    <meta name="description" content="Sistem peminjaman alat Rapma FM UMS 107.5 FM â€” lihat katalog, cek ketersediaan, dan ajukan peminjaman dengan mudah.">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title') - Rapma FM</title>
+    <link rel="icon" type="image/webp" href="{{ asset('images/logo-rapma.webp') . '?v=2' }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/logo-rapma.webp') . '?v=2' }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -51,12 +53,6 @@
         @endif
 
         @auth
-            @if (! auth()->user()->hasVerifiedEmail() && ! request()->routeIs('verification.*'))
-                <div role="alert" class="mb-5 flex flex-col justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center">
-                    <p>Email Anda <strong>belum terverifikasi</strong>. Verifikasi diperlukan untuk mengajukan peminjaman.</p>
-                    <a href="{{ route('verification.notice') }}" class="w-fit shrink-0 rounded-full bg-amber-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800">Verifikasi Email</a>
-                </div>
-            @endif
             @if (auth()->user()->must_change_password && ! request()->routeIs('password.force*'))
                 <div role="alert" class="mb-5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                     Anda wajib mengganti password awal. <a href="{{ route('password.force') }}" class="font-semibold underline">Ganti password sekarang</a>.
@@ -70,7 +66,7 @@
     <footer class="mt-10 border-t border-slate-200/80 bg-white/80">
         <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-slate-600 sm:flex-row sm:px-6">
             <div class="flex items-center gap-2.5">
-                <img src="{{ asset('images/logo-rapma.webp') }}" width="28" height="28" alt="Logo Rapma FM"
+                <img src="{{ asset('images/logo-rapma.webp') . '?v=2' }}" width="28" height="28" alt="Logo Rapma FM"
                     loading="lazy" decoding="async" class="h-7 w-7 rounded-full object-cover">
                 <span>&copy; {{ date('Y') }} Rapma FM &mdash; Peminjaman Alat</span>
             </div>

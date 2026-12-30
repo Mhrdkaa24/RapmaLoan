@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 @section('title', 'Laporan Peminjaman')
 @section('content')
     @include('panel.partials.nav', [
@@ -48,7 +48,7 @@
                     @endif
                 </p>
             </div>
-            <img src="{{ asset('images/logo-rapma.webp') }}" alt="Logo Rapma FM" class="h-14 w-14 rounded-full object-cover">
+            <img src="{{ asset('images/logo-rapma.webp') . '?v=2' }}" alt="Logo Rapma FM" class="h-14 w-14 rounded-full object-cover">
         </div>
 
         <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

@@ -35,7 +35,7 @@ class SecurityAndAccountTest extends TestCase
             ->assertHeader('Content-Security-Policy');
 
         $this->assertStringContainsString(
-            "form-action 'self' https://wa.me",
+            "form-action 'self' https://wa.me https://api.whatsapp.com",
             (string) $response->headers->get('Content-Security-Policy')
         );
     }
@@ -60,7 +60,7 @@ class SecurityAndAccountTest extends TestCase
             'no_hp' => '081234567890',
             'password' => 'KuatSekali!234',
             'password_confirmation' => 'KuatSekali!234',
-        ])->assertRedirect(route('verification.notice'));
+        ])->assertRedirect(route('katalog'));
 
         $user = User::where('email', 'kuat@example.com')->firstOrFail();
         $this->assertNull($user->email_verified_at);
@@ -85,8 +85,17 @@ class SecurityAndAccountTest extends TestCase
         ]);
         $token = $this->tokenFor($user);
 
-        $this->withToken($token)->get(route('pinjam', $item->id))
-            ->assertRedirect(route('verification.notice'));
+        // Verifikasi email tidak lagi menjadi syarat untuk mengajukan peminjaman.
+        $this->withToken($token)->get(route('pinjam', $item->id))->assertOk();
+
+        $this->withToken($token)->post(route('pinjam.kirim', $item->id), [
+            'mulai' => now()->addDay()->toDateString(),
+            'selesai' => now()->addDays(2)->toDateString(),
+            'keperluan' => 'Uji tanpa verifikasi email',
+            'items' => [
+                ['item_id' => $item->id, 'jumlah' => 1],
+            ],
+        ])->assertRedirectContains('https://wa.me/');
 
         $url = URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
             'id' => $user->id,

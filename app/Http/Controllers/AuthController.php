@@ -184,8 +184,9 @@ class AuthController extends Controller
         event(new Registered($user));
         ActivityLogger::catat('daftar_akun', 'Pendaftaran akun peminjam baru', $user, [], ['email' => $user->email], 'berhasil', $user, $request);
 
-        $response = redirect()->route('verification.notice')
-            ->with('status', 'Akun berhasil dibuat. Kami telah mengirim link verifikasi ke email Anda.');
+        $lanjut = $request->integer('lanjut') ?: null;
+        $response = ($lanjut ? redirect()->route('pinjam', $lanjut) : redirect()->route('katalog'))
+            ->with('status', 'Akun berhasil dibuat.');
         JwtCookie::attach($response, $this->jwt->issueTokenPair($user, $request, $request->boolean('ingat')), $request);
 
         return $response;

@@ -73,7 +73,7 @@ Route::middleware('jwt.web.auth')->group(function () {
     Route::post('/keamanan/sesi/cabut-lain', [SessionController::class, 'destroyOthers'])->name('keamanan.sesi.others');
     Route::delete('/keamanan/sesi/{session}', [SessionController::class, 'destroy'])->name('keamanan.sesi.destroy');
 
-    Route::middleware(['jwt.web.password', 'jwt.web.role:peminjam', 'jwt.web.verified'])->group(function () {
+    Route::middleware(['jwt.web.password', 'jwt.web.role:peminjam'])->group(function () {
         Route::get('/pinjam/{id}', [LoanController::class, 'create'])->whereNumber('id')->name('pinjam');
         Route::post('/pinjam/{id}', [LoanController::class, 'store'])->whereNumber('id')->name('pinjam.kirim');
         Route::get('/profil/peminjaman/{loan}', [LoanController::class, 'showForBorrower'])->name('profil.peminjaman.show');
